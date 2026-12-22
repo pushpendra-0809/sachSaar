@@ -114,7 +114,7 @@ Mandatory project rules:
 
 ## Timeline, flags and review screen
 
-Owner: Himanshu. Code: `modules/timeline/`, `modules/flags/`, `ui/`. It merges a case's records into one timeline and
+Owner: Himanshu. Code: `modules/timeline/`, `modules/flags/`; screens in `ui/`. It merges a case's records into one timeline and
 flags records that disagree. A flag is a question for a reviewer; it never says who is right.
 
 ### Run it
@@ -124,7 +124,7 @@ Python 3.11 or newer.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py                                         # review screen
+streamlit run app.py                                         # dashboard, cases, evidence, investigation, review, reports
 python -m modules.flags.run data/synthetic_cases/case_a --out data/processed/case_a   # timeline.json + flags.json
 python -m modules.flags.evaluate                             # correct, false alarms, missed
 python -m modules.timeline.validate_events events.json       # check an events.json before running it
@@ -152,7 +152,8 @@ the rules and the cases, so this is not a blind test and not a general accuracy 
   sender, amount or UPI ID, and covers transcripts only, so most rules have nothing to compare until it does.
   The fields needed are in `docs/EVENT_FORMAT.md`.
 - Confidence is a fixed points table, not a probability (`docs/SCORING.md`).
-- The review screen stores decisions in `data/processed/decisions/` on this computer only.
+- The app keeps its cases, decisions and audit log in a local SQLite database under `data/processed/app/` (set `SACHSAAR_HOME` to move it). Load the four demo cases from Settings.
+- The app's screens use the flags through `ui/services/engine.py`, which only rewrites each flag in the screens' shape: the four-part reason, and a band over the score (0.85 and above high, 0.65 and above medium, below that low).
 
 ### Docs
 
@@ -164,8 +165,8 @@ the rules and the cases, so this is not a blind test and not a general accuracy 
 The reading, time, merge and rule logic comes from the team's earlier SachSaar prototype (started 17 December
 2026), as are the four synthetic cases. Written on 22 December 2026: the flag format,
 the confidence score, the LLM check, reading the team's `events.json` format, the evaluation script, the events
-checker, the flags schema and the review screen. The earlier prototype's dashboard, database, PDF report and
-speech-to-text are not included here.
+checker and the flags schema. The screens in `ui/` (dashboard, cases, evidence, investigation, source viewer,
+review center, reports, settings) are the earlier prototype's, now fed by this engine.
 
 ## Project Status
 

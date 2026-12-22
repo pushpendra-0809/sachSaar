@@ -1,0 +1,85 @@
+"""SachSaar Streamlit entry point.   streamlit run app/main.py"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import streamlit as st  # noqa: E402
+from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
+
+from ui.config import get_settings  # noqa: E402
+from ui.db import repo  # noqa: E402
+from ui.db.session import check_database, database_location  # noqa: E402
+from ui.screens import cases, dashboard, evidence, reports, review_center, settings_page, source_page, workspace  # noqa: E402
+from ui.screens.components import access_label, LOGO, PROCESSING, esc, load_css, page_header, show, tab_icon  # noqa: E402
+from ui.screens.state import choice, current_case_id, reviewer, set_case  # noqa: E402
+
+PAGES = {
+    "Dashboard": dashboard.render,
+    "Cases": cases.render,
+    "Evidence": evidence.render,
+    "Investigation": workspace.render,
+    "Source viewer": source_page.render,
+    "Review center": review_center.render,
+    "Reports": reports.render,
+    "Settings": settings_page.render,
+}
+
+
+def _system_status() -> None:
+    s = get_settings()
+    # (label, value, state): state draws a dot, so the panel reads at a glance; the word always carries the meaning.
+    rows = [("Reviewer", reviewer(), "")]
+    cid = current_case_id()
+    if cid:
+        status = repo.get_case(cid).processing_status
+        rows.append(("This case", PROCESSING.get(status, (status, ""))[0], ""))
+    access, access_state = access_label(st.get_option("server.address") or "", st.context.headers.get("Host") or "")
+    rows += [("Access", access, access_state),
+             ("Transcription", "Live, on device" if s.asr_live else "Saved transcripts", "on"),
+             ("LLM", (s.llm_model or "") if s.llm_configured else "Off", "on" if s.llm_configured else "off")]
+    show("<div class='ss-side'>" + "".join(
+        f"<div><span>{esc(k)}</span><b class='{state}'>{esc(v)}</b></div>" for k, v, state in rows) + "</div>")
+
+
+def _database_unavailable(err: Exception) -> None:
+    """Every page reads the database, so stop here with one clear message instead of a stack trace per page."""
+    cause = getattr(err, "orig", None) or err
+    page_header("Database unavailable", sub="No case can be shown or changed until SachSaar can open its database.")
+    st.error(f"SachSaar could not open its database at {database_location()}: {cause.__class__.__name__}: {cause}")
+    st.markdown("Check that the folder exists and this user can write to it, that the disk is not full, and that no "
+                "other program holds the file. Stored evidence files are not touched. Reload this page once it is fixed.")
+
+
+def main() -> None:
+    # A local image: Streamlit fetches emoji and material icons for the tab from the internet.
+    st.set_page_config(page_title="SachSaar", page_icon=tab_icon(), layout="wide")
+    load_css()
+    with st.sidebar:
+        show(f"<div class='ss-brand'>{LOGO}<div><div class='n'>SachSaar</div>"
+             "<div class='t'>Finds records that don’t match</div></div></div>")
+    try:
+        check_database()
+    except (SQLAlchemyError, OSError) as err:
+        _database_unavailable(err)
+        return
+    with st.sidebar:
+        cases_ = repo.list_cases(include_archived=False)
+        cur = current_case_id()
+        if cur and all(c.case_id != cur for c in cases_):
+            cases_ = cases_ + [repo.get_case(cur)]
+        ids = [c.case_id for c in cases_]
+        if ids:
+            labels = {c.case_id: f"{c.case_id} · {c.title[:28]}" + (" (archived)" if c.status == "archived" else "")
+                      for c in cases_}
+            pick = st.selectbox("Current case", ids, **choice("pick_case", ids, cur, set_case),
+                                format_func=labels.get)
+            if pick != cur:
+                set_case(pick)
+        if "_goto" in st.session_state:
+            st.session_state["nav"] = st.session_state.pop("_goto")
+        page = st.radio("Go to", list(PAGES), key="nav", label_visibility="collapsed", width="stretch")
+        _system_status()
+    PAGES[page]()
