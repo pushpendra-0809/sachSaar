@@ -8,8 +8,10 @@ from typing import Callable
 
 try:
     from .event_models import EventsDocument
+    from .gemini_client import gemini_generate
 except ImportError:
     from event_models import EventsDocument
+    from gemini_client import gemini_generate
 
 
 MODULE_DIR = Path(__file__).resolve().parent
@@ -293,6 +295,25 @@ def extract_events(
     )
 
     return events_document
+
+
+def extract_events_with_gemini(
+    transcript_data: dict,
+    *,
+    model: str | None = None,
+) -> EventsDocument:
+    """
+    Extract validated events from synthetic transcript data using Gemini.
+
+    Reuses extract_events() so prompt construction, JSON parsing, Pydantic
+    validation, UUID assignment, pending review status enforcement, and source
+    pointer verification remain centralized in one place.
+    """
+
+    return extract_events(
+        transcript_data,
+        lambda prompt: gemini_generate(prompt, model=model),
+    )
 
 
 def save_events(
