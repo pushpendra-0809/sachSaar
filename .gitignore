@@ -1,0 +1,78 @@
+# SachSaar .gitignore (Python & Streamlit)
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Packaging and build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Environment variables, credentials, and API keys
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+secrets.toml
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+*_credentials.json
+token.json
+
+# Model and ML caches (e.g., Faster-Whisper / Hugging Face / Torch)
+.cache/
+model_cache/
+hf_cache/
+whisper_cache/
+models/
+*.bin
+*.pt
+*.pth
+*.onnx
+*.safetensors
+
+# Temporary files and logs
+tmp/
+temp/
+*.tmp
+*.temp
+*.log
+*.bak
+*.swp
+*.swo
+*~
+
+# IDE and editor settings
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.ipynb_checkpoints/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+*.lnk
+$RECYCLE.BIN/
