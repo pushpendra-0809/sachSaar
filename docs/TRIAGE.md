@@ -67,5 +67,5 @@ By default triage runs in **`rule_only`** mode (no AI, zero network calls). An o
 
 **Known limits:**
 - The live local `llama3.2:3b` Observer returned valid JSON with **0 accepted / 1 rejected** semantic observations; semantic Observer detection is not claimed as validated on 3B models. Driver explanations succeeded with `authoritative: false` without altering scores or priorities.
-- Optional hybrid mode is currently available via Python service argument (`hybrid=True`), not yet exposed as a Streamlit UI toggle.
+- Optional hybrid mode is exposed in the existing Triage screen as explicit user-initiated **"Run Intelligent Triage (local Ollama)"** alongside the default **"Fast Triage (rule-only)"** mode; reruns never invoke an LLM automatically.
 - Pre-existing Streamlit 1.57 `AppTest` quirk in `tests/test_triage.py::test_a_reviewer_can_change_accept_and_reopen_on_the_page` (`KeyError` on unmounted `tpri_*` widget after `Accept` → `Reopen`).

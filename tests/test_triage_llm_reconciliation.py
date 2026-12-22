@@ -269,3 +269,56 @@ def test_same_input_rule_only_vs_hybrid_produce_distinct_run_ids() -> None:
         )
         with pytest.raises(ValueError, match="mismatched run_id"):
             load_verified_artifacts(out)
+
+
+def test_same_input_hybrid_different_outputs_produce_distinct_run_ids() -> None:
+    ctx = _context()
+    base = run_triage(ctx)
+    obs_id = base.recommendations[0].observation_id
+
+    payload_a = json.dumps(
+        {
+            "explanations": [
+                {
+                    "observation_id": obs_id,
+                    "priority_explanation": "Explanation A.",
+                    "event_ids": ["EV1"],
+                    "evidence_ids": ["E1"],
+                }
+            ]
+        }
+    )
+    payload_b = json.dumps(
+        {
+            "explanations": [
+                {
+                    "observation_id": obs_id,
+                    "priority_explanation": "Explanation B (different wording).",
+                    "event_ids": ["EV1"],
+                    "evidence_ids": ["E1"],
+                }
+            ]
+        }
+    )
+    res_a = run_triage(ctx, driver_llm=OllamaDriverAdapter(provider=_FakeProvider([payload_a]), budget=LLMBudget()))
+    res_b = run_triage(ctx, driver_llm=OllamaDriverAdapter(provider=_FakeProvider([payload_b]), budget=LLMBudget()))
+    assert res_a.run_id != res_b.run_id
+    # Deterministic recommendations & ordering are preserved.
+    assert [(r.observation_id, r.priority, r.priority_score) for r in res_a.recommendations] == [
+        (r.observation_id, r.priority, r.priority_score) for r in res_b.recommendations
+    ]
+
+
+def test_triage_ui_defaults_to_fast_triage_with_explicit_hybrid_button(demo: dict[str, str]) -> None:
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=60)
+    at.session_state["case_id"] = demo["case_a"]
+    at.session_state["nav"] = "Triage"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    captions = " ".join(c.value for c in at.caption)
+    assert "Fast Triage (rule-only)" in captions
+    assert "LLM calls: 0/" in captions
+    labels = [b.label for b in at.button]
+    assert "Run Intelligent Triage (local Ollama)" in labels

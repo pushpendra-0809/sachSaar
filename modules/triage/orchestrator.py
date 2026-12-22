@@ -47,34 +47,6 @@ class TriageOrchestrator:
         execution_mode: Literal["rule_only", "hybrid"] = (
             "hybrid" if (self.observer_llm is not None or self.driver_llm is not None) else "rule_only"
         )
-        if run_id is not None:
-            resolved_run_id = run_id.strip()
-        else:
-            # Deterministic execution identity combining input fingerprint +
-            # ruleset + execution mode + provider/model + artifact hashes, so
-            # rule_only and hybrid runs on identical input get distinct run_ids
-            # while identical repeated runs stay reproducible.
-            import json
-            identity_payload = {
-                "context": context.model_dump(mode="json"),
-                "ruleset": policy.RULESET,
-                "execution_mode": execution_mode,
-                "llm_provider": None,
-                "llm_model": None,
-                "input_artifact_hashes": {
-                    str(k): str(v).lower() for k, v in sorted((input_artifact_hashes or {}).items()) if v
-                },
-            }
-            if execution_mode == "hybrid":
-                p0, m0 = _provider_identity(self.observer_llm)
-                if p0 is None and m0 is None:
-                    p0, m0 = _provider_identity(self.driver_llm)
-                identity_payload["llm_provider"] = p0
-                identity_payload["llm_model"] = m0
-            digest = hashlib.sha256(
-                json.dumps(identity_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
-            ).hexdigest()[:12].upper()
-            resolved_run_id = f"HITE-{digest}"
         case = Case(context)
         observations, warnings = self.observer.observe(case)
         if self.observer_llm is not None:
@@ -135,6 +107,39 @@ class TriageOrchestrator:
             unavailable.append("input_artifact_hashes: unavailable (not supplied by caller)")
         if execution_mode == "hybrid" and (p_name is None or m_name is None):
             unavailable.append("llm_provider_or_model: unavailable (custom hook did not expose provider metadata)")
+
+        if run_id is not None:
+            resolved_run_id = run_id.strip()
+        else:
+            import json
+            identity_payload: dict[str, object] = {
+                "context": context.model_dump(mode="json"),
+                "ruleset": policy.RULESET,
+                "execution_mode": execution_mode,
+                "llm_provider": p_name,
+                "llm_model": m_name,
+                "input_artifact_hashes": art_hashes,
+            }
+            if execution_mode == "hybrid":
+                # Include generated output digest so two hybrid runs with
+                # identical inputs/config but different model outputs never
+                # share the same run_id.
+                identity_payload["output_digest"] = hashlib.sha256(
+                    json.dumps(
+                        {
+                            "observations": [o.model_dump(mode="json") for o in final],
+                            "recommendations": [r.model_dump(mode="json") for r in recommendations],
+                            "llm_calls_used": calls_used,
+                            "llm_fallback_used": fallback_used,
+                        },
+                        sort_keys=True,
+                        ensure_ascii=False,
+                    ).encode("utf-8")
+                ).hexdigest()
+            digest = hashlib.sha256(
+                json.dumps(identity_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+            ).hexdigest()[:12].upper()
+            resolved_run_id = f"HITE-{digest}"
 
         return TriageResult(
             run_id=resolved_run_id,
