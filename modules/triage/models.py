@@ -100,7 +100,7 @@ class Observation(Strict):
     observation_id: str
     key: str  # stays the same when the case is processed again, so reviewer decisions are kept
     rule: str
-    origin: Literal["existing_flag", "rule"]
+    origin: Literal["existing_flag", "rule", "llm_observer"]
     flag_id: Optional[str] = None
     domains: tuple[Domain, ...] = Field(min_length=1)
     category: Category
@@ -137,19 +137,35 @@ class Recommendation(Strict):
     priority: Priority
     priority_score: float = Field(ge=0, le=100)
     raised: bool = False  # lifted to P1 because impact and urgency are both very high
+    urgency_override_reason: Optional[str] = None
+    certainty_disclaimer: str = (
+        "Priority indicates review order only and does not imply factual certainty, "
+        "guilt, or confirmed malicious activity."
+    )
     score: tuple[ScoreLine, ...] = Field(min_length=5, max_length=5)
     reason: str
     recommended_action: str
     check_together: tuple[str, ...] = ()  # other observations about the same records
     evidence_refs: tuple[EvidenceRef, ...] = Field(min_length=1)
+    llm_explanation: Optional[dict[str, Any]] = None
     status: Literal["pending_review"] = "pending_review"  # decisions are kept by the app, never written here
     requires_human_approval: Literal[True] = True
 
 
 class TriageResult(Strict):
     schema_version: Literal["1.0"] = SCHEMA_VERSION
+    run_id: str = ""
     case_id: str
     ruleset: str
+    execution_mode: Literal["rule_only", "hybrid"] = "rule_only"
+    llm_provider: Optional[str] = None
+    llm_model: Optional[str] = None
+    llm_calls_used: int = Field(default=0, ge=0)
+    llm_calls_limit: int = Field(default=4, ge=0)
+    llm_fallback_used: bool = False
+    input_artifact_hashes: dict[str, str] = Field(default_factory=dict)
+    unavailable_metadata: tuple[str, ...] = ()
+    llm_notes: tuple[str, ...] = ()
     observations: tuple[Observation, ...]
     recommendations: tuple[Recommendation, ...]  # most pressing first
     rechecks: int = Field(ge=0)
