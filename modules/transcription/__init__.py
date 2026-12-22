@@ -7,16 +7,25 @@ from typing import Any
 from .adapter import TranscriptReviewError, to_extraction_format
 
 __all__ = [
+    "AudioChunk",
+    "AudioPipelineResult",
     "DEFAULT_CHUNK_DURATION_SECONDS",
+    "DEFAULT_CHUNK_SECONDS",
     "DEFAULT_LANGUAGE",
+    "DEFAULT_MODEL_SIZE",
     "MODEL_SIZE",
     "TranscriptReviewError",
     "apply_segment_review",
+    "compute_audio_chunks",
+    "get_wav_duration",
+    "is_low_confidence_segment",
     "load_transcript",
     "review_segments",
+    "run_audio_to_events_pipeline",
     "save_transcript",
     "to_extraction_format",
     "transcribe_audio",
+    "transcribe_audio_bounded",
 ]
 
 _LAZY_EXPORTS: dict[str, str] = {
@@ -28,6 +37,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load_transcript": "review_transcript",
     "review_segments": "review_transcript",
     "save_transcript": "review_transcript",
+    "AudioChunk": "pipeline",
+    "AudioPipelineResult": "pipeline",
+    "DEFAULT_CHUNK_SECONDS": "pipeline",
+    "DEFAULT_MODEL_SIZE": "pipeline",
+    "compute_audio_chunks": "pipeline",
+    "get_wav_duration": "pipeline",
+    "is_low_confidence_segment": "pipeline",
+    "run_audio_to_events_pipeline": "pipeline",
+    "transcribe_audio_bounded": "pipeline",
 }
 
 

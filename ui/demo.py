@@ -23,7 +23,17 @@ def is_demo() -> bool:
 
 
 def lock_down_settings() -> None:
-    """Before settings are read: no live speech recognition, no language model, in the public demo."""
+    """Before settings are read: enforce offline mode, disable live ASR, and clear all LLM/Gemini env vars."""
+    os.environ["SACHSAAR_OFFLINE"] = "true"
     os.environ["SACHSAAR_ASR_LIVE"] = "false"
-    for key in ("SACHSAAR_LLM_BASE_URL", "SACHSAAR_LLM_MODEL", "SACHSAAR_LLM_API_KEY"):
-        os.environ[key] = ""
+    for key in (
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "SACHSAAR_LLM_API_KEY",
+        "SACHSAAR_LLM_BASE_URL",
+        "SACHSAAR_LLM_MODEL",
+        "SACHSAAR_LLM_PROVIDER",
+        "SACHSAAR_OLLAMA_URL",
+        "SACHSAAR_OLLAMA_MODEL",
+    ):
+        os.environ.pop(key, None)

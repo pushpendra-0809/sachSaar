@@ -60,6 +60,20 @@
           "title": "Event Ids",
           "type": "array"
         },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "transcript_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Transcript Ids",
+          "type": "array"
+        },
         "time_gap": {
           "anyOf": [
             {
@@ -126,6 +140,8 @@
         "record_a",
         "record_b",
         "event_ids",
+        "evidence_ids",
+        "transcript_ids",
         "time_gap",
         "confidence",
         "confidence_steps",
@@ -160,6 +176,30 @@
           ],
           "default": null,
           "title": "Event Id"
+        },
+        "evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Id"
+        },
+        "transcript_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transcript Id"
         },
         "file": {
           "title": "File",
@@ -276,6 +316,8 @@
         "what",
         "value",
         "event_id",
+        "evidence_id",
+        "transcript_id",
         "file",
         "line",
         "row",

@@ -69,6 +69,7 @@ class SourceRef(BaseModel):
     row: Optional[int] = Field(default=None, ge=1)
     audio_start: Optional[float] = Field(default=None, ge=0)
     audio_end: Optional[float] = Field(default=None, ge=0)
+    transcript_id: Optional[str] = None
     char_span: Optional[tuple[int, int]] = None
 
     @model_validator(mode="after")
@@ -175,6 +176,8 @@ class Flag(BaseModel):
     type: FlagType
     subtype: FlagSubtype
     event_ids: list[str] = Field(min_length=1)
+    evidence_ids: list[str] = Field(default_factory=list)
+    transcript_ids: list[str] = Field(default_factory=list)
     reason: FlagReason
     confidence: Confidence
     rule_id: str

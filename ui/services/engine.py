@@ -51,7 +51,10 @@ def convert(case_id: str, f) -> Flag:
         basis=[f"{s.why} ({s.points:+.2f})" for s in f.confidence_steps] + [f"score {f.confidence:.2f}, not a probability"])
     key = hashlib.sha256(f"{case_id}|{subtype}|{'|'.join(sorted(f.event_ids))}".encode()).hexdigest()[:16]
     return Flag(flag_id=f.flag_id, flag_key=key, case_id=case_id, type=TYPE.get(f.type, f.type), subtype=subtype,
-                event_ids=f.event_ids, confidence=conf, rule_id=f.rule_id or "", rule_params=f.rule_settings,
+                event_ids=f.event_ids,
+                evidence_ids=list(getattr(f, "evidence_ids", [])),
+                transcript_ids=list(getattr(f, "transcript_ids", [])),
+                confidence=conf, rule_id=f.rule_id or "", rule_params=f.rule_settings,
                 needs_review=conf.band == "low",
                 reason=FlagReason(stated=_says(f.record_a),
                                   observed=_says(f.record_b) if f.record_b else "No second record: see the reason.",
