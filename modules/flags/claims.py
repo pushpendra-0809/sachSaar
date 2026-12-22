@@ -19,7 +19,7 @@ PRESENCE = re.compile(
     r"currently in|right now in)\b|हूँ|हूं|था|थी|पहुँच|पहुंच", re.I)
 NEGATION = re.compile(r"\b(nahi|nahin|nhi|nai|not|never)\b|नहीं|नही", re.I)
 SEND_VERB = re.compile(
-    r"\b(bhej\w*|sent|send kiya|send kar diye|transfer\w*|pay kiya|paid|de diye|kar diye|daal diye)\b|भेज", re.I)
+    r"\b(bhej\w*|sent|send kiya|send kar diye|transfer\w*|pay kiya|pay kar\s*di\w*|payment kar\s*di\w*|paid|de diye|kar diye|daal diye)\b|भेज", re.I)
 DIGIT_AMOUNT = re.compile(r"(?:rs\.?|₹|inr)?\s?(\d[\d,]*(?:\.\d+)?)\s?(k|hazaar|hazar|hajar|thousand|lakh|lac|sau)?\b",
                           re.I)
 UPI = re.compile(r"\b[\w.\-]{2,}@(?:ok)?[a-z]{2,}\b(?!\.\w)", re.I)
