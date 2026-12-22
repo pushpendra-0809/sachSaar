@@ -18,7 +18,7 @@ def render() -> None:
         page_header("Start with a case", sub="SachSaar compares the records in it and shows where they disagree.")
         _how_it_works()
         empty("No cases yet", "Create one on the Cases page, or load the synthetic demo cases from Settings.")
-        if st.button("Open Settings to load the demo cases"):
+        if st.button("Open Settings to load the demo cases", type="primary"):
             go("Settings")
         return
     c = repo.dashboard_counts()
@@ -115,7 +115,7 @@ def _open(case, flag) -> None:
 
 def _how_it_works() -> None:
     show("<div class='ss-steps'>"
-         "<div><b>Preserve</b>Originals are stored read-only and fingerprinted with SHA-256.</div>"
-         "<div><b>Connect</b>Chats, SMS, e-mail, calls and files go on one timeline, in one time zone.</div>"
-         "<div><b>Explain</b>Fixed rules point out records that contradict each other, with the exact line or second.</div>"
-         "<div><b>Verify</b>An investigator opens the original and accepts, rejects or corrects each finding.</div></div>")
+         "<div class='ss-step'><span class='num'>Step 1</span><b>Preserve</b><span>Originals are stored read-only and fingerprinted with SHA-256.</span></div>"
+         "<div class='ss-step'><span class='num'>Step 2</span><b>Connect</b><span>Chats, SMS, e-mail, calls and files go on one timeline, in one time zone.</span></div>"
+         "<div class='ss-step'><span class='num'>Step 3</span><b>Explain</b><span>Fixed rules point out records that contradict each other, with the exact line or second.</span></div>"
+         "<div class='ss-step'><span class='num'>Step 4</span><b>Verify</b><span>An investigator opens the original and accepts, rejects or corrects each finding.</span></div></div>")

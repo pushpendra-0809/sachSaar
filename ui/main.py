@@ -105,3 +105,7 @@ def main() -> None:
     if demo:
         st.info(BANNER)
     PAGES[page]()
+
+
+if __name__ == "__main__":
+    main()
