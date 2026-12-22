@@ -33,8 +33,16 @@ class Driver:
                 action = "Listen to the recording first. " + action
             if o.recheck and o.recheck.check == "verify_timestamp":
                 action = "Confirm the uncertain time first. " + action
+            override_reason = (
+                f"Raised to P1 because impact ({o.impact}) >= {policy.RAISE_IMPACT} "
+                f"and urgency ({o.urgency}) >= {policy.RAISE_URGENCY} "
+                "(does not imply factual certainty)."
+                if raised
+                else None
+            )
             out.append((-total, -o.impact, o.key, dict(
-                observation_id=o.observation_id, key=o.key, priority=priority, priority_score=total, raised=raised, score=lines,
+                observation_id=o.observation_id, key=o.key, priority=priority, priority_score=total, raised=raised,
+                urgency_override_reason=override_reason, score=lines,
                 reason=self._reason(o, priority, raised, lines), recommended_action=action,
                 check_together=tuple(p.observation_id for p in self._linked(o, observations)), evidence_refs=o.evidence_refs)))
         return [Recommendation(recommendation_id=f"REC-{n:03d}", **fields) for n, (*_, fields) in enumerate(sorted(out, key=lambda r: r[:3]), start=1)]

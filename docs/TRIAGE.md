@@ -55,3 +55,17 @@ the case's other exports. Each item leads from the recommendation to the observa
 - "Security incident" covers what the evidence holds today: shared codes, payments to another ID, look-alike senders. There is no reader for login or access logs yet.
 - Two severe findings raised to P1 both get exactly 80. Between equal scores the one with the higher impact comes first.
 - Large cases (`docs/LARGE_CASES.md`) have no triage page yet.
+
+## Optional local LLM reconciliation (`modules/triage/llm.py`)
+
+By default triage runs in **`rule_only`** mode (no AI, zero network calls). An optional **`hybrid`** mode (`triage_service.triage(case_id, hybrid=True)` or `run_triage(context, observer_llm=..., driver_llm=..., llm_budget=...)`) reuses `modules.extraction.providers.OllamaProvider` with:
+
+- Shared hard budget of **4 LLM calls per case** (including retries) and configurable timeout (`30.0s`).
+- Strict Pydantic v2 validation, concrete JSON prompt examples, untrusted-data framing, fabricated-ID rejection, guilt/action sanitization, and deterministic fallback.
+- Deterministic `run_id` combining input context, ruleset, execution mode, provider/model, and input artifact hashes so `rule_only` and `hybrid` runs on identical input get distinct `run_id`s.
+- Sequential `os.replace()` writes across `observations.json`, `triage_queue.json`, and `triage_audit.json` are **not transactional**; consumers must read saved files through `load_verified_artifacts()` / `triage_service.load_saved_artifacts()` to verify matching `case_id`, `run_id`, and `execution_mode`.
+
+**Known limits:**
+- The live local `llama3.2:3b` Observer returned valid JSON with **0 accepted / 1 rejected** semantic observations; semantic Observer detection is not claimed as validated on 3B models. Driver explanations succeeded with `authoritative: false` without altering scores or priorities.
+- Optional hybrid mode is currently available via Python service argument (`hybrid=True`), not yet exposed as a Streamlit UI toggle.
+- Pre-existing Streamlit 1.57 `AppTest` quirk in `tests/test_triage.py::test_a_reviewer_can_change_accept_and_reopen_on_the_page` (`KeyError` on unmounted `tpri_*` widget after `Accept` → `Reopen`).
