@@ -1,0 +1,23 @@
+
+{
+  "schema_version": "1.0",
+  "transcripts": [
+    {
+      "transcript_id": "T001",
+      "segments": [
+        {
+          "segment_id": "S001",
+          "text": "Main 15 December ko shaam 6 baje market gaya tha.",
+          "start_time": 0.0,
+          "end_time": 4.5
+        },
+        {
+          "segment_id": "S002",
+          "text": "Uske baad main 7 baje ghar wapas aaya.",
+          "start_time": 4.5,
+          "end_time": 8.0
+        }
+      ]
+    }
+  ]
+}
