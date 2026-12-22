@@ -83,6 +83,22 @@ def badge(text: str, kind: str = "neutral", title: str = "") -> str:
     return f"<span class='ss-badge ss-{esc(kind)}'{tip}>{esc(text)}</span>"
 
 
+def model_provenance_badge(
+    provider: Optional[str] = None,
+    model_name: Optional[str] = None,
+    needs_review: bool = False,
+    disagreement_note: Optional[str] = None,
+) -> str:
+    """Restrained monochrome provenance indicator for multi-model extraction."""
+    parts = []
+    if needs_review:
+        parts.append(badge("Models disagree", "review", title=disagreement_note or "Requires human review"))
+    if provider or model_name:
+        label = " / ".join(p for p in (provider, model_name) if p)
+        parts.append(f"<span class='ss-badge ss-neutral'>{esc(label)}</span>")
+    return "".join(parts)
+
+
 def info(text: str) -> None:
     show(f"<div class='ss-info'>{esc(text)}</div>")
 

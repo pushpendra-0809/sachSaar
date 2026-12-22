@@ -24,6 +24,18 @@ IMPORTANT RULES:
 14. Never fabricate timestamps.
 15. Do not infer that two differently named entities are the same person.
 16. Output only valid JSON. No markdown or explanation.
+17. Hindi/Hinglish pronouns and ordinary grammar words are NEVER locations
+    or entity names. For example, "Maine" ("I"), "Main", "Mujhe", "Mera",
+    "Usne", "Tumne", "Aapne", "Humne", "Yahan", "Wahan", "Kal", "Parso",
+    and "Aaj" must NEVER be placed in the `location` field. Only extract
+    `location` when an explicit geographic place/city/landmark is stated;
+    otherwise set `location` to null.
+18. Preserve explicit monetary amounts (e.g. "5000 rupees", "₹5,000",
+    "5k", "pachaas hazaar") directly in `description` (for example:
+    "Speaker sent 5000 rupees to Rahul"). Never invent an amount if none
+    is stated.
+19. Self-reported `confidence` is an uncalibrated estimate, not verified
+    accuracy. Always set `review_status` to "pending".
 
 EVENT FIELDS:
 
