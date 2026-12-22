@@ -1,5 +1,353 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "flags.json (PLACEHOLDER - NOT FINALIZED)",
-  "description": "Initial placeholder schema for the shared flags.json contract. Fields have not yet been finalized. Do not add or change fields without coordinating with Pushpendra and the affected module owners (flags and ui)."
+  "title": "flags.json",
+  "description": "Written by modules/flags (owner: Himanshu). Generated from modules/flags/flags.py by python -m modules.flags.schema. See docs/FLAG_FORMAT.md. Every field is present; an empty value is null.",
+  "$defs": {
+    "Flag": {
+      "properties": {
+        "flag_id": {
+          "title": "Flag Id",
+          "type": "string"
+        },
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "time_conflict",
+            "missing_timestamp",
+            "claim_vs_evidence",
+            "metadata_mismatch",
+            "possible_duplicate",
+            "pattern",
+            "llm_contradiction"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "subtype": {
+          "title": "Subtype",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "not_shown": {
+          "title": "Not Shown",
+          "type": "string"
+        },
+        "record_a": {
+          "$ref": "#/$defs/Record"
+        },
+        "record_b": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Record"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "event_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Event Ids",
+          "type": "array"
+        },
+        "time_gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeGap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "confidence_steps": {
+          "items": {
+            "$ref": "#/$defs/ScoreStep"
+          },
+          "title": "Confidence Steps",
+          "type": "array"
+        },
+        "detected_by": {
+          "enum": [
+            "rule",
+            "LLM"
+          ],
+          "title": "Detected By",
+          "type": "string"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule Id"
+        },
+        "rule_settings": {
+          "additionalProperties": true,
+          "title": "Rule Settings",
+          "type": "object"
+        },
+        "status": {
+          "const": "open, not reviewed",
+          "default": "open, not reviewed",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "flag_id",
+        "case_id",
+        "type",
+        "subtype",
+        "reason",
+        "not_shown",
+        "record_a",
+        "record_b",
+        "event_ids",
+        "time_gap",
+        "confidence",
+        "confidence_steps",
+        "detected_by",
+        "rule_id",
+        "rule_settings",
+        "status"
+      ],
+      "title": "Flag",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "Record": {
+      "description": "One side of a flag: the value, and exactly where it is written.",
+      "properties": {
+        "what": {
+          "title": "What",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row"
+        },
+        "audio_start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio Start"
+        },
+        "audio_end": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio End"
+        },
+        "segment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Segment"
+        },
+        "source_text": {
+          "default": "",
+          "title": "Source Text",
+          "type": "string"
+        },
+        "time_ist": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Ist"
+        },
+        "time_utc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Utc"
+        },
+        "original_time": {
+          "default": "",
+          "title": "Original Time",
+          "type": "string"
+        },
+        "time_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Status"
+        }
+      },
+      "required": [
+        "what",
+        "value",
+        "event_id",
+        "file",
+        "line",
+        "row",
+        "audio_start",
+        "audio_end",
+        "segment",
+        "source_text",
+        "time_ist",
+        "time_utc",
+        "original_time",
+        "time_status"
+      ],
+      "title": "Record",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ScoreStep": {
+      "properties": {
+        "why": {
+          "title": "Why",
+          "type": "string"
+        },
+        "points": {
+          "title": "Points",
+          "type": "number"
+        }
+      },
+      "required": [
+        "why",
+        "points"
+      ],
+      "title": "ScoreStep",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "TimeGap": {
+      "properties": {
+        "seconds": {
+          "title": "Seconds",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seconds",
+        "text"
+      ],
+      "title": "TimeGap",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "flags": {
+      "items": {
+        "$ref": "#/$defs/Flag"
+      },
+      "title": "Flags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "case_id",
+    "flags"
+  ],
+  "type": "object",
+  "additionalProperties": false
 }

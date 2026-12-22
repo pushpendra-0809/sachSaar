@@ -1,0 +1,25 @@
+{
+  "audio_file": "SYNTHETIC_caseB_call2.wav",
+  "kind": "reference_transcript",
+  "note": "SYNTHETIC. Hand-written reference for Case B; used for WER and as a fallback when no ASR has run.",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 5.24,
+      "speaker": "Insp Rathore",
+      "text": "Madam, paisa mila. Ab ek OTP aayega, wo bataiye."
+    },
+    {
+      "start": 5.74,
+      "end": 11.27,
+      "speaker": "Meena Gupta",
+      "text": "OTP hai 7 3 9 1 5 0."
+    },
+    {
+      "start": 11.77,
+      "end": 16.77,
+      "speaker": "Insp Rathore",
+      "text": "Theek hai. Kisi ko mat batana, warna arrest ho jayega."
+    }
+  ]
+}

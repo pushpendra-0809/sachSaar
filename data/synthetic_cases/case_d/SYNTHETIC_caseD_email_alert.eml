@@ -1,0 +1,9 @@
+Received: from alerts.kotak.example by mx.mail.example; Sat, 21 Mar 2026 08:52:15 +0000
+From: Kotak Alerts <alerts@kotak.example>
+To: kavita.nair@mail.example
+Subject: Card Transaction Alert XX9014
+Date: Sat, 21 Mar 2026 08:52:10 +0000
+X-Synthetic: true
+Content-Type: text/plain; charset=utf-8
+
+SYNTHETIC DATA. Rs 4,850.00 spent on Kotak Card XX9014 at PHOENIX MARKET CHENNAI on 21-03-2026.

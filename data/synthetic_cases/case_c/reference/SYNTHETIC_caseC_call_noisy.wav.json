@@ -1,0 +1,25 @@
+{
+  "audio_file": "SYNTHETIC_caseC_call_noisy.wav",
+  "kind": "reference_transcript",
+  "note": "SYNTHETIC. Hand-written reference for Case C; used for WER and as a fallback when no ASR has run.",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 5.65,
+      "speaker": "OLX Buyer",
+      "text": "Bhai main OLX se bol raha hoon. Payment ke liye QR bheja hai."
+    },
+    {
+      "start": 6.15,
+      "end": 8.85,
+      "speaker": "Farhan Ali",
+      "text": "Haan dekh liya. Kitna aayega?"
+    },
+    {
+      "start": 9.35,
+      "end": 13.41,
+      "speaker": "OLX Buyer",
+      "text": "Pandrah hazaar. Bas apna UPI pin daalo."
+    }
+  ]
+}

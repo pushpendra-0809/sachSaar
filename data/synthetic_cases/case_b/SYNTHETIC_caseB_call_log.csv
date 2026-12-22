@@ -1,0 +1,5 @@
+datetime,direction,number,duration_s,recording
+18-03-2026 10:15:05,incoming,+919000011122,1260,SYNTHETIC_caseB_call1.wav
+18-03-2026 10:40:30,incoming,+919000011122,540,SYNTHETIC_caseB_call2.wav
+18-03-2026 14:02:00,outgoing,+911800000000,300,
+19-03-2026 09:20:00,outgoing,+919000011122,0,

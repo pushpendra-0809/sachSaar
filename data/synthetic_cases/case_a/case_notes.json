@@ -1,0 +1,44 @@
+{
+  "case_id": "CASE-A-SYNTHETIC",
+  "title": "Online payment fraud (synthetic)",
+  "account_holder": "Ankit Sharma",
+  "account_last4": "4821",
+  "known_bank_sender_headers": [
+    "AX-HDFCBK",
+    "VM-HDFCBK",
+    "JD-HDFCBK",
+    "VK-HDFCBK"
+  ],
+  "bank_keywords": [
+    "hdfc",
+    "bank",
+    "a/c",
+    "kyc"
+  ],
+  "sources": {
+    "SYNTHETIC_caseA_chat_rahul.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata",
+      "device": "Ankit's phone (synthetic)"
+    },
+    "SYNTHETIC_caseA_chat_refund_desk.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata",
+      "device": "Ankit's phone (synthetic)"
+    },
+    "SYNTHETIC_caseA_bank_sms.csv": {
+      "kind": "sms",
+      "timezone": "Asia/Kolkata",
+      "device": "Ankit's phone (synthetic)"
+    },
+    "SYNTHETIC_caseA_email_card_alert.eml": {
+      "kind": "email",
+      "timezone": "from header"
+    },
+    "SYNTHETIC_caseA_email_refund_desk.eml": {
+      "kind": "email",
+      "timezone": "from header"
+    }
+  },
+  "synthetic": true
+}

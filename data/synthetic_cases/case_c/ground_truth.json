@@ -1,0 +1,127 @@
+{
+  "case_id": "CASE-C-SYNTHETIC",
+  "planted": [
+    {
+      "id": "P1",
+      "type": "claim_vs_evidence_location",
+      "expected": "found",
+      "note": "Devanagari 'दिल्ली में हूँ' at 12:02, card used in Mumbai at 12:05",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_olx.txt",
+          "line": 3
+        },
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 2
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "type": "claim_vs_evidence_location",
+      "expected": "missed (US date format)",
+      "note": "'Dehli' typo at 10:20, card used in Noida at 10:25. The US-format date is misread as 3 Dec, so the two never meet.",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_zoya_US_format.txt",
+          "line": 12
+        },
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "type": "amount_mismatch",
+      "expected": "missed (amount in words + US date)",
+      "note": "'pachaas hazaar' (50,000) said, Rs 5,000 debited at 11:04. The message is in the US-format chat, so its date is misread unless date_order is set to MDY.",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_zoya_US_format.txt",
+          "line": 14
+        },
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 3
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "type": "claim_vs_evidence_location",
+      "expected": "missed (home city unknown)",
+      "note": "'ghar pe hoon' at 12:30 (home is Delhi per case story), card used in Jaipur at 12:40",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_olx.txt",
+          "line": 4
+        },
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "type": "missing_timestamp",
+      "expected": "found",
+      "note": "SMS with an empty date",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 6
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "type": "missing_timestamp",
+      "expected": "found",
+      "note": "SMS with an empty date",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_sms_backup.csv",
+          "row": 7
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "type": "missing_timestamp",
+      "expected": "found",
+      "note": "Chat line with a date but no time",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_olx.txt",
+          "line": 6
+        }
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "T1",
+      "must_not_flag": "claim_vs_evidence_location",
+      "note": "'Mumbai mein nahi hoon, Pune mein hoon' then a Pune card payment. Consistent; a negation-blind extractor would wrongly read 'Mumbai'.",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseC_chat_olx.txt",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "must_not_flag": "time_zone",
+      "note": "Call log in UTC: 06:25 UTC = 11:55 IST",
+      "source": {
+        "file": "SYNTHETIC_caseC_call_log_UTC.csv"
+      },
+      "expected_time_ist": "2026-03-12T11:55:00+05:30"
+    }
+  ]
+}

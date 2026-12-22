@@ -5,3 +5,11 @@ streamlit
 faster-whisper
 pandas
 pydantic
+
+# Timeline, flags and review screen (Himanshu)
+rapidfuzz>=3.9
+tzdata; sys_platform == "win32"
+
+# Tests
+pytest>=8
+jsonschema>=4.20

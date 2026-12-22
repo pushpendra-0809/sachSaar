@@ -1,0 +1,94 @@
+{
+  "case_id": "CASE-D-SYNTHETIC",
+  "planted": [
+    {
+      "id": "P1",
+      "type": "claim_vs_evidence_location",
+      "note": "Devanagari Bengaluru claim at 14:10 IST, card used in Chennai at 14:22 IST",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_chat_sneha.txt",
+          "line": 10
+        },
+        {
+          "file": "SYNTHETIC_caseD_bank_sms.csv",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "type": "amount_mismatch",
+      "note": "'dedh lakh' (150,000) stated in chat, Rs 15,000 debited",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_chat_hr.txt",
+          "line": 4
+        },
+        {
+          "file": "SYNTHETIC_caseD_bank_sms.csv",
+          "row": 2
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "type": "identifier_mismatch",
+      "note": "Chat gives hr.arjun@okicici, debit went to quickjobs88@ybl",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_chat_hr.txt",
+          "line": 3
+        },
+        {
+          "file": "SYNTHETIC_caseD_bank_sms.csv",
+          "row": 2
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "type": "sender_header_mismatch",
+      "note": "Kotak KYC phishing SMS from 10-digit mobile number",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_bank_sms.csv",
+          "row": 3
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "type": "claim_vs_activity",
+      "note": "HR Arjun claims he was asleep all night after messaging at 01:40 IST",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_chat_hr.txt",
+          "line": 7
+        }
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "T1",
+      "must_not_flag": "time_zone",
+      "note": "Email alert is stamped in UTC (08:52:10 UTC = 14:22:10 IST)",
+      "source": {
+        "file": "SYNTHETIC_caseD_email_alert.eml"
+      },
+      "expected_time_ist": "2026-03-21T14:22:10+05:30"
+    },
+    {
+      "id": "T2",
+      "must_not_flag": "claim_vs_evidence_location",
+      "note": "Negated Hyderabad + Bengaluru claim followed by Bengaluru card payment",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseD_chat_sneha.txt",
+          "line": 12
+        }
+      ]
+    }
+  ]
+}

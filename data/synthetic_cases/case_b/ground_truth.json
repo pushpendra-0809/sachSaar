@@ -1,0 +1,116 @@
+{
+  "case_id": "CASE-B-SYNTHETIC",
+  "planted": [
+    {
+      "id": "P1",
+      "type": "identifier_mismatch",
+      "note": "Caller reads out rbi.safe@okicici; money goes to fastcash22@ybl",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_call1.wav",
+          "segment": 7
+        },
+        {
+          "file": "SYNTHETIC_caseB_bank_sms.csv",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "type": "amount_mismatch",
+      "note": "Meena types 15,000 sent; Rs 1,50,000 debited",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_chat_caller.txt",
+          "line": 6
+        },
+        {
+          "file": "SYNTHETIC_caseB_bank_sms.csv",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "type": "otp_then_debit",
+      "note": "OTP spoken on call 2, Rs 40,000 debited minutes later",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_call2.wav",
+          "segment": 2
+        },
+        {
+          "file": "SYNTHETIC_caseB_bank_sms.csv",
+          "row": 3
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "type": "metadata_mismatch",
+      "note": "Warrant PDF modified before it was created",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_file_metadata.csv",
+          "row": 1
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "type": "time_conflict",
+      "note": "Caller says he called once at 3; call log shows 10:15 and 10:40",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_chat_caller.txt",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "type": "claim_vs_activity",
+      "note": "Caller says he was asleep at night; he messaged at 23:50 and 02:10",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_chat_caller.txt",
+          "line": 15
+        }
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "T1",
+      "must_not_flag": "time_zone",
+      "note": "Warrant e-mail is in UTC: 04:50 UTC = 10:20 IST",
+      "source": {
+        "file": "SYNTHETIC_caseB_email_warrant.eml"
+      },
+      "expected_time_ist": "2026-03-18T10:20:00+05:30"
+    },
+    {
+      "id": "T2",
+      "must_not_flag": "claim_vs_activity",
+      "note": "Meena says she is going to sleep and does not message after",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_chat_caller.txt",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "must_not_flag": "claim_vs_evidence_location",
+      "note": "'Mumbai' in the caller's story is not Meena's location",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseB_call1.wav",
+          "segment": 3
+        }
+      ]
+    }
+  ]
+}

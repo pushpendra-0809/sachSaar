@@ -1,0 +1,39 @@
+{
+  "case_id": "CASE-D-SYNTHETIC",
+  "title": "Job offer UPI fraud (synthetic independent check)",
+  "account_holder": "Kavita Nair",
+  "account_last4": "9014",
+  "known_bank_sender_headers": [
+    "AX-KOTAKB",
+    "VM-KOTAKB",
+    "JD-KOTAKB"
+  ],
+  "bank_keywords": [
+    "kotak",
+    "bank",
+    "a/c",
+    "kyc"
+  ],
+  "sources": {
+    "SYNTHETIC_caseD_chat_sneha.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata",
+      "device": "Kavita's phone (synthetic)"
+    },
+    "SYNTHETIC_caseD_chat_hr.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata",
+      "device": "Kavita's phone (synthetic)"
+    },
+    "SYNTHETIC_caseD_bank_sms.csv": {
+      "kind": "sms",
+      "timezone": "Asia/Kolkata",
+      "device": "Kavita's phone (synthetic)"
+    },
+    "SYNTHETIC_caseD_email_alert.eml": {
+      "kind": "email",
+      "timezone": "from header"
+    }
+  },
+  "synthetic": true
+}

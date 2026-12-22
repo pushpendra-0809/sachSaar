@@ -76,3 +76,12 @@ Desktop.ini
 desktop.ini
 *.lnk
 $RECYCLE.BIN/
+
+# SachSaar outputs and local evidence (never commit real evidence)
+data/processed/
+data/originals/
+data/metadata/*
+!data/metadata/.gitkeep
+/events.json
+/flags.json
+/timeline.json

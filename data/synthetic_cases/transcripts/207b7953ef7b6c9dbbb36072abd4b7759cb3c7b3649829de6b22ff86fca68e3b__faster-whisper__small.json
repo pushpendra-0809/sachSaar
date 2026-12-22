@@ -1,0 +1,53 @@
+{
+  "audio_file": "SYNTHETIC_caseC_call_noisy.wav",
+  "audio_sha256": "207b7953ef7b6c9dbbb36072abd4b7759cb3c7b3649829de6b22ff86fca68e3b",
+  "kind": "asr",
+  "engine": "faster-whisper",
+  "model": "small",
+  "language_detected": "en",
+  "seconds_taken": 14.4,
+  "audio_seconds": 13.9,
+  "cached": false,
+  "segments": [
+    {
+      "index": 1,
+      "start": 0.0,
+      "end": 3.0,
+      "text": "I may know LXCBAURATATOON.",
+      "speaker": null,
+      "avg_logprob": -1.008,
+      "no_speech_prob": 0.086,
+      "compression_ratio": 1.04
+    },
+    {
+      "index": 2,
+      "start": 3.0,
+      "end": 6.0,
+      "text": "Famant keylit IQR MAJATAI.",
+      "speaker": null,
+      "avg_logprob": -1.008,
+      "no_speech_prob": 0.086,
+      "compression_ratio": 1.04
+    },
+    {
+      "index": 3,
+      "start": 6.0,
+      "end": 9.0,
+      "text": "Un-GATLIAT. KITNAYATU.",
+      "speaker": null,
+      "avg_logprob": -1.008,
+      "no_speech_prob": 0.086,
+      "compression_ratio": 1.04
+    },
+    {
+      "index": 4,
+      "start": 9.0,
+      "end": 13.9,
+      "text": "And RKMAR. Massapna UPI PINTALO.",
+      "speaker": null,
+      "avg_logprob": -1.008,
+      "no_speech_prob": 0.086,
+      "compression_ratio": 1.04
+    }
+  ]
+}

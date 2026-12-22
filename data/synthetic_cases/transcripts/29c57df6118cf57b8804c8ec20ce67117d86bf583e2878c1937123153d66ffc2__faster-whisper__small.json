@@ -1,0 +1,43 @@
+{
+  "audio_file": "SYNTHETIC_caseB_call2.wav",
+  "audio_sha256": "29c57df6118cf57b8804c8ec20ce67117d86bf583e2878c1937123153d66ffc2",
+  "kind": "asr",
+  "engine": "faster-whisper",
+  "model": "small",
+  "language_detected": "en",
+  "seconds_taken": 4.3,
+  "audio_seconds": 17.3,
+  "cached": false,
+  "segments": [
+    {
+      "index": 1,
+      "start": 0.0,
+      "end": 5.0,
+      "text": "Madam, Pisa Mila, Abbeck OTP IEGA, woe badie IEGA",
+      "speaker": null,
+      "avg_logprob": -0.728,
+      "no_speech_prob": 0.497,
+      "compression_ratio": 1.15
+    },
+    {
+      "index": 2,
+      "start": 5.0,
+      "end": 11.0,
+      "text": "OTP IEG, SOT, TEEN, NOW, EGG, PUNCH, ZERO",
+      "speaker": null,
+      "avg_logprob": -0.728,
+      "no_speech_prob": 0.497,
+      "compression_ratio": 1.15
+    },
+    {
+      "index": 3,
+      "start": 11.0,
+      "end": 17.0,
+      "text": "Seek IEG, Kisiko Matatana, Warner REST, OJEGA",
+      "speaker": null,
+      "avg_logprob": -0.728,
+      "no_speech_prob": 0.497,
+      "compression_ratio": 1.15
+    }
+  ]
+}

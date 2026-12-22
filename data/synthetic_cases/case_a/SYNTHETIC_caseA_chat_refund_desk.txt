@@ -1,0 +1,16 @@
+SYNTHETIC DATA for SachSaar Case A. All people, numbers and IDs are fictional.
+12/03/26, 11:30 am - HDFC Refund Desk: Namaste sir, HDFC Refund Desk se. Aapke card pe Rs 1,250 ka fraud txn hua hai, reverse karna hai
+12/03/26, 11:31 am - Ankit Sharma: haan ji maine ye transaction nahi kiya
+12/03/26, 11:33 am - HDFC Refund Desk: refund ke liye ek refundable verification fee lagegi, bas Rs 5,000
+12/03/26, 11:34 am - HDFC Refund Desk: refund.hdfc@okaxis pe bhej dijiye
+12/03/26, 11:36 am - Ankit Sharma: ok
+12/03/26, 11:39 am - Ankit Sharma: 5k bhej diye, check karo
+12/03/26, 11:41 am - HDFC Refund Desk: sir system me nahi dikh raha, ek OTP aaya hoga wo bata dijiye
+12/03/26, 11:43 am - Ankit Sharma: OTP 482913 hai
+12/03/26, 11:50 am - Ankit Sharma: ye kya hua?? 25000 kat gaye 😡
+12/03/26, 11:52 am - HDFC Refund Desk: <Media omitted>
+12/03/26, 11:52 am - HDFC Refund Desk: sir tension mat lijiye, 24 ghante me refund aa jayega
+aap kisi ko mat batana
+12/03/26, 25:61 pm - Ankit Sharma: mera paisa wapas karo abhi
+12/03/26, 12:10 pm - Ankit Sharma: मुझे पुलिस में शिकायत करनी है
+12/03/26, 12:12 pm - HDFC Refund Desk: sir aap gussa mat hoiye
