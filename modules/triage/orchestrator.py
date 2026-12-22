@@ -5,7 +5,7 @@ import hashlib
 from typing import Literal, Mapping, Optional
 
 from modules.triage import policy
-from modules.triage.driver import Driver
+from modules.triage.driver import Driver, build_link_index
 from modules.triage.llm import MAX_LLM_CALLS_PER_CASE, DriverLLMInterface, LLMBudget, ObserverLLMInterface
 from modules.triage.models import CaseContext, Observation, TriageResult
 from modules.triage.observer import Case, Observer
@@ -58,7 +58,8 @@ class TriageOrchestrator:
 
         kept = [o for o in observations if self._traceable(o, case, warnings)]
         # The limited extra looks go to what looks most pressing.
-        order = sorted(kept, key=lambda o: (-self.driver.provisional(o, kept, case), o.key))
+        provisional_index = build_link_index(kept)
+        order = sorted(kept, key=lambda o: (-self.driver.provisional(o, kept, case, provisional_index), o.key))
         done: dict[str, Observation] = {}
         used = skipped = 0
         for o in order:
