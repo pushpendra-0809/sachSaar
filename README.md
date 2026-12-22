@@ -112,6 +112,17 @@ Mandatory project rules:
 5. All AI-generated findings require human review.
 6. Never fabricate metrics or test results.
 
+## Triage
+
+The page **Triage** puts a case's findings in the order in which a person should check them (P1, P2, P3), with the reason, the next step, the
+arithmetic and the original records. Fixed rules, no AI. A reviewer accepts, rejects or changes the priority. Or:
+
+```bash
+python -m modules.triage.run data/synthetic_cases/case_a --out data/processed/case_a
+```
+
+How it works, its numbers and its limits: [docs/TRIAGE.md](docs/TRIAGE.md).
+
 ## Large live cases
 
 A folder of several GB (chats, tables, e-mails, PDFs, photos, audio, video) is read in the background on this computer. Chats and tables

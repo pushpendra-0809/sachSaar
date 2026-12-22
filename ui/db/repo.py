@@ -17,6 +17,7 @@ from ui.db.models import (
     EvidenceRow,
     FlagRow,
     ProcessingRunRow,
+    TriageDecisionRow,
 )
 from ui.db.session import session_scope
 
@@ -81,6 +82,7 @@ def purge_case_rows(case_id: str) -> None:
     """Remove a case's data rows. Only works after record_case_deletion (decision trigger)."""
     with session_scope() as s:
         s.execute(delete(DecisionRow).where(DecisionRow.case_id == case_id))
+        s.execute(delete(TriageDecisionRow).where(TriageDecisionRow.case_id == case_id))
         s.execute(delete(FlagRow).where(FlagRow.case_id == case_id))
         s.execute(delete(EventRow).where(EventRow.case_id == case_id))
         s.execute(delete(ProcessingRunRow).where(ProcessingRunRow.case_id == case_id))
@@ -214,6 +216,19 @@ def list_decisions(case_id: str) -> list[DecisionRow]:
     with session_scope() as s:
         return list(s.scalars(select(DecisionRow).where(DecisionRow.case_id == case_id)
                               .order_by(DecisionRow.decision_id)).all())
+
+
+def add_triage_decision(row: TriageDecisionRow) -> TriageDecisionRow:
+    with session_scope() as s:
+        s.add(row)
+        s.flush()
+        return row
+
+
+def list_triage_decisions(case_id: str) -> list[TriageDecisionRow]:
+    with session_scope() as s:
+        return list(s.scalars(select(TriageDecisionRow).where(TriageDecisionRow.case_id == case_id)
+                              .order_by(TriageDecisionRow.decision_id)).all())
 
 
 # ------------------------------------------------------------------ audit

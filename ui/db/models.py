@@ -93,6 +93,24 @@ class DecisionRow(Base):
     edited_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class TriageDecisionRow(Base):
+    """What a reviewer decided about one item of the triage queue. Append-only, like decisions."""
+    __tablename__ = "triage_decisions"
+
+    decision_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.case_id"), index=True)
+    item_key: Mapped[str] = mapped_column(String(64), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    reviewer: Mapped[str] = mapped_column(String(100))
+    time_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    previous_status: Mapped[str] = mapped_column(String(20))
+    new_status: Mapped[str] = mapped_column(String(20))
+    system_priority: Mapped[str] = mapped_column(String(2))  # what the system said at that moment
+    chosen_priority: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    ruleset: Mapped[str] = mapped_column(String(40))
+    note: Mapped[str] = mapped_column(Text, default="")
+
+
 class AuditRow(Base):
     __tablename__ = "audit_log"
 

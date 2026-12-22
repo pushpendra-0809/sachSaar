@@ -158,8 +158,8 @@ section[data-testid="stSidebar"] [data-testid="stRadioGroup"] label:has(input:ch
   color: var(--accent) !important;
   font-weight: 600 !important;
 }
-section[data-testid="stSidebar"] [role="radiogroup"] > :is(label, div):is(:nth-child(3), :nth-child(9)),
-section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:is(:nth-child(3), :nth-child(9)) {
+section[data-testid="stSidebar"] [role="radiogroup"] > :is(label, div):is(:nth-child(3), :nth-child(10)),
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:is(:nth-child(3), :nth-child(10)) {
   margin-top: .75rem;
   border-top: 1px solid var(--sep);
   padding-top: .5rem;
