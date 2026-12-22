@@ -5,7 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
-PAGES = ["Dashboard", "Cases", "Evidence", "Investigation", "Source viewer", "Review center", "Reports", "Settings"]
+PAGES = ["Dashboard", "Cases", "Evidence", "Investigation", "Source viewer", "Review center", "Triage", "Reports", "Settings"]
 
 
 @pytest.mark.parametrize("page", PAGES)

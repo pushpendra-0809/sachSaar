@@ -16,13 +16,15 @@ ACTIONS = {
     "evidence_uploaded": "Stored evidence", "case_notes_applied": "Applied case notes",
     "source_meta_changed": "Changed source details", "integrity_check": "Checked all hashes",
     "processing_started": "Started processing", "processing_finished": "Finished processing",
-    "processing_failed": "Processing failed", "flag_decision": "Decided a finding", "report_exported": "Exported a report",
+    "processing_failed": "Processing failed", "flag_decision": "Decided a finding", "triage_decision": "Decided a triage item", "report_exported": "Exported a report",
 }
 
 
 def summary(action: str, d: dict) -> str:
     if action == "flag_decision":
         return f"{d.get('flag_id')}: {d.get('previous_status')} to {d.get('new_status')}"
+    if action == "triage_decision":
+        return f"{d.get('title')}: {d.get('previous_status')} to {d.get('new_status')}" + (f", {d['chosen_priority']}" if d.get("chosen_priority") else "")
     if action == "processing_finished":
         return f"{d.get('events')} events, {d.get('flags')} findings, {d.get('failures')} failures"
     if action == "evidence_uploaded":

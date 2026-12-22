@@ -19,6 +19,11 @@ APPEND_ONLY_SQLITE = [
     """CREATE TRIGGER IF NOT EXISTS decisions_no_delete BEFORE DELETE ON decisions
        WHEN NOT EXISTS (SELECT 1 FROM case_deletions WHERE case_deletions.case_id = OLD.case_id)
        BEGIN SELECT RAISE(ABORT, 'decisions are append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS triage_decisions_no_update BEFORE UPDATE ON triage_decisions
+       BEGIN SELECT RAISE(ABORT, 'triage decisions are append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS triage_decisions_no_delete BEFORE DELETE ON triage_decisions
+       WHEN NOT EXISTS (SELECT 1 FROM case_deletions WHERE case_deletions.case_id = OLD.case_id)
+       BEGIN SELECT RAISE(ABORT, 'triage decisions are append-only'); END""",
     """CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log
        BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END""",
     """CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
