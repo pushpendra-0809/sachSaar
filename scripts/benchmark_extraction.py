@@ -101,7 +101,7 @@ def main() -> None:
     elif gemini_key_set and gemini_model:
         rows.append(
             _benchmark_provider(
-                GeminiProvider(model_name=gemini_model),
+                GeminiProvider(model_name=gemini_model, allow_external_synthetic=True),
                 transcript_data,
                 item_count,
             )

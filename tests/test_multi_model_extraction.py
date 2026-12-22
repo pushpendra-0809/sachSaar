@@ -125,7 +125,7 @@ class TestProviders(unittest.TestCase):
             {"SACHSAAR_OFFLINE": "0", "GEMINI_MODEL": "gemini-test-model"},
             clear=False,
         ):
-            provider = get_extraction_provider("gemini")
+            provider = get_extraction_provider("gemini", allow_external_synthetic=True)
             with mock.patch(
                 "modules.extraction.providers.gemini_generate",
                 return_value=_event_payload(),

@@ -13,9 +13,11 @@ Gemini stays optional and lazy-imported through ``gemini_client.py``.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Protocol, runtime_checkable
 
@@ -36,7 +38,39 @@ class ProviderError(RuntimeError):
 
 
 class OfflineModeError(ProviderError):
-    """Raised when an external provider is requested while offline mode is active."""
+    """Raised when an external provider or non-loopback host is requested in offline mode."""
+
+
+class ExternalEvidenceBlockedError(ProviderError):
+    """Raised when Gemini is called without explicit synthetic-evidence authorization."""
+
+
+def _validate_ollama_url(url: str, *, offline: bool) -> str:
+    """Validate Ollama URL scheme and enforce loopback-only access in offline mode."""
+    cleaned = url.strip().rstrip("/")
+    if not cleaned:
+        raise ValueError("SACHSAAR_OLLAMA_URL must be a non-empty URL.")
+
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise ValueError(
+            f"Invalid SACHSAAR_OLLAMA_URL '{cleaned}': expected http(s)://host[:port]."
+        )
+
+    if offline:
+        host = parsed.hostname.strip().lower()
+        is_loopback = host == "localhost"
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                is_loopback = False
+        if not is_loopback:
+            raise OfflineModeError(
+                f"Non-loopback Ollama host '{parsed.hostname}' is blocked while SACHSAAR_OFFLINE is enabled."
+            )
+
+    return cleaned
 
 
 @runtime_checkable
@@ -116,17 +150,17 @@ class OllamaProvider:
         ).strip()
         if not self.model_name:
             raise ValueError("SACHSAAR_OLLAMA_MODEL must be a non-empty string.")
-        self.base_url = (
+        raw_url = (
             os.environ.get("SACHSAAR_OLLAMA_URL", DEFAULT_OLLAMA_URL)
             if base_url is None
             else base_url
-        ).strip().rstrip("/")
-        if not self.base_url:
-            raise ValueError("SACHSAAR_OLLAMA_URL must be a non-empty URL.")
+        )
+        self.base_url = _validate_ollama_url(raw_url, offline=is_offline_mode())
         self.timeout_s = timeout_s
         self.max_prompt_chars = max_prompt_chars
 
     def generate(self, prompt: str) -> str:
+        _validate_ollama_url(self.base_url, offline=is_offline_mode())
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("Prompt must be a non-empty string.")
         if len(prompt) > self.max_prompt_chars:
@@ -169,12 +203,22 @@ class OllamaProvider:
 
 
 class GeminiProvider:
-    """Wrapper around existing Gemini extraction client (optional, external API)."""
+    """Wrapper around existing Gemini extraction client (optional, external API).
+
+    Callers must pass ``allow_external_synthetic=True`` explicitly to confirm
+    the payload contains synthetic-only data before any external request is made.
+    """
 
     provider_name = "gemini"
 
-    def __init__(self, model_name: str | None = None) -> None:
+    def __init__(
+        self,
+        model_name: str | None = None,
+        *,
+        allow_external_synthetic: bool = False,
+    ) -> None:
         self._explicit_model = model_name
+        self.allow_external_synthetic = bool(allow_external_synthetic)
         self.model_name = (
             model_name.strip()
             if isinstance(model_name, str) and model_name.strip()
@@ -186,6 +230,11 @@ class GeminiProvider:
             raise OfflineModeError(
                 "External Gemini provider is blocked while SACHSAAR_OFFLINE is enabled."
             )
+        if not self.allow_external_synthetic:
+            raise ExternalEvidenceBlockedError(
+                "Gemini request blocked: explicit allow_external_synthetic=True "
+                "authorization is required before transmitting evidence externally."
+            )
         resolved_model = get_gemini_model(self._explicit_model)
         self.model_name = resolved_model
         return gemini_generate(prompt, model=resolved_model)
@@ -196,6 +245,7 @@ def get_extraction_provider(
     *,
     model: str | None = None,
     ollama_url: str | None = None,
+    allow_external_synthetic: bool = False,
 ) -> ExtractionProvider:
     """Instantiate an extraction provider from explicit args or env vars."""
     selected = (
@@ -207,7 +257,10 @@ def get_extraction_provider(
     if selected == "ollama":
         return OllamaProvider(model_name=model, base_url=ollama_url)
     if selected == "gemini":
-        return GeminiProvider(model_name=model)
+        return GeminiProvider(
+            model_name=model,
+            allow_external_synthetic=allow_external_synthetic,
+        )
     raise ValueError(
         f"Unsupported SACHSAAR_LLM_PROVIDER '{selected}': expected 'ollama' or 'gemini'."
     )
