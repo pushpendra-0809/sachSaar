@@ -24,33 +24,91 @@ SachSaar is a prototype designed to organise synthetic digital evidence, extract
 - LLM-based structured extraction
 - SHA-256
 
-## Project Structure
+## Official Folder Structure
 
-Project modules are maintained independently and integrated through shared JSON contracts.
+```text
+sachSaar/
+├── app.py
+├── requirements.txt
+├── README.md
+├── modules/
+│   ├── ingestion/
+│   ├── transcription/
+│   ├── extraction/
+│   ├── timeline/
+│   └── flags/
+├── schemas/
+│   ├── transcripts.schema.json
+│   ├── events.schema.json
+│   └── flags.schema.json
+├── data/
+│   └── synthetic_cases/
+├── ui/
+├── tests/
+└── docs/
+    └── CONTRIBUTING.md
+```
 
-- `transcripts.json`
-- `events.json`
-- `flags.json`
+Empty directories currently include `.gitkeep` files so Git tracks the structure.
 
-## Team
+## Team & Module Ownership
 
-| Member | Responsibility |
-|---|---|
-| Pushpendra | Integration, repository, pipeline and pitch |
-| Priyanshu | Hindi/Hinglish transcription |
-| Himanshu | Timeline and contradiction engine |
-| Himani | Event extraction and LLM prompts |
-| Prakshal | Synthetic data and testing |
-| Priyanshi | Review UI and source viewer |
+| Member | Overall Responsibility | Owned Path(s) |
+|---|---|---|
+| Pushpendra | Integration, repository, pipeline and pitch | `modules/ingestion/`, `schemas/` & integration coordination (with module owners) |
+| Priyanshu | Hindi/Hinglish transcription | `modules/transcription/` |
+| Himani | Event extraction and LLM prompts | `modules/extraction/` |
+| Himanshu | Timeline and contradiction engine | `modules/timeline/`, `modules/flags/` |
+| Prakshal | Synthetic data and testing | `data/synthetic_cases/`, `tests/` |
+| Priyanshi | Review UI and source viewer | `ui/` |
+
+## Shared JSON Contracts
+
+Project modules are maintained independently and integrated through shared JSON contracts:
+
+- `transcripts.json` — placeholder schema at `schemas/transcripts.schema.json`
+- `events.json` — placeholder schema at `schemas/events.schema.json`
+- `flags.json` — placeholder schema at `schemas/flags.schema.json`
+
+> **Note:** All three files in `schemas/` are currently **initial placeholders (not finalized)**. Do not invent fields or change contracts without coordinating with Pushpendra and the affected module owners.
+
+## Setup Instructions
+
+Exact version pins, environment variables, and LLM provider configuration are not yet finalized. Known baseline setup for a Python & Streamlit workspace:
+
+1. Create and activate a Python virtual environment.
+2. Install dependencies listed in `requirements.txt` once module owners confirm final package versions and any additional LLM SDK requirements:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Once `app.py` and the modules are integrated, run the Streamlit app with:
+   ```bash
+   streamlit run app.py
+   ```
+
+> `app.py` is currently a placeholder with no application logic yet.
+
+## Integration Workflow
+
+See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for full guidelines. In summary:
+
+1. Follow the official folder structure above.
+2. Work on your own feature branch created from `main` — avoid pushing module development directly to `main`.
+3. Preserve shared JSON interfaces (`transcripts.json`, `events.json`, `flags.json`).
+4. Coordinate with Pushpendra and affected module owners before proposing any change to `schemas/`.
+5. Submit pull requests for review and integration testing with synthetic cases in `data/synthetic_cases/`.
 
 ## Data & Integrity Policy
 
-- Synthetic evidence only.
-- Original evidence must remain unchanged.
-- Preserve SHA-256 provenance.
-- Every event and flag must have a verifiable source pointer.
-- AI-generated findings require human review.
+Mandatory project rules:
+
+1. Synthetic evidence only.
+2. Never send real personal information, credentials or case records to external AI services.
+3. Preserve original evidence and SHA-256 provenance.
+4. Every event and flag must have a verifiable source pointer.
+5. All AI-generated findings require human review.
+6. Never fabricate metrics or test results.
 
 ## Project Status
 
-Prototype under development.
+Prototype under development. Official shared repository structure established; module implementations, finalized JSON schemas, and UI integration are pending.

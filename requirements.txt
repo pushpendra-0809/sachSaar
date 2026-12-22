@@ -1,0 +1,7 @@
+# SachSaar dependencies (initial list based on documented stack)
+# Note: Version pins and LLM client dependencies should be confirmed and
+# updated by module owners once module implementations are finalized.
+streamlit
+faster-whisper
+pandas
+pydantic

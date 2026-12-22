@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "events.json (PLACEHOLDER - NOT FINALIZED)",
+  "description": "Initial placeholder schema for the shared events.json contract. Fields have not yet been finalized. Do not add or change fields without coordinating with Pushpendra and the affected module owners (extraction, timeline, flags, and ui)."
+}
