@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-SourceKind = Literal["chat", "sms", "email", "audio", "call_log", "file_meta", "unknown"]
+SourceKind = Literal["chat", "sms", "email", "audio", "call_log", "file_meta", "image", "video", "pdf", "unknown"]
 TimeStatus = Literal["exact", "missing", "ambiguous", "assumed"]
 ClaimKind = Literal["location", "amount_sent", "upi_id", "otp_shared", "asleep_or_away", "call_time"]
 

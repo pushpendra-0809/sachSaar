@@ -112,6 +112,17 @@ Mandatory project rules:
 5. All AI-generated findings require human review.
 6. Never fabricate metrics or test results.
 
+## Large live cases
+
+A folder of several GB (chats, tables, e-mails, PDFs, photos, audio, video) is read in the background on this computer. Chats and tables
+appear first, recordings as they finish, and a run that is paused or killed goes on where it stopped. Open the page **Large case**, or:
+
+```bash
+python -m modules.ingestion.large_case start CASE_ID /path/to/folder
+```
+
+Synthetic evidence only. How it works, what was measured and its limits: [docs/LARGE_CASES.md](docs/LARGE_CASES.md).
+
 ## Timeline, flags and review screen
 
 Owner: Himanshu. Code: `modules/timeline/`, `modules/flags/`; screens in `ui/`. It merges a case's records into one timeline and
@@ -164,7 +175,7 @@ To publish it on Streamlit Community Cloud (in the browser, by someone with acce
 - The amount rule compares with the nearest debit, which may be another purchase.
 - Dates are read day first unless the case notes say `"date_order": "MDY"`; a wrong order is noticed only when at
   least three sources have dates (case C shows this).
-- Recordings need a saved transcript in `data/synthetic_cases/transcripts/`; this code does not transcribe.
+- In a normal case, recordings need a saved transcript in `data/synthetic_cases/transcripts/`. Large cases are transcribed on this computer.
 - Himani's `events.json` (schema 1.0) is accepted, but it has no file name, line or row, original time text,
   sender, amount or UPI ID, and covers transcripts only, so most rules have nothing to compare until it does.
   The fields needed are in `docs/EVENT_FORMAT.md`.

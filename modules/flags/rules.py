@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Callable, Iterator, Optional
@@ -54,6 +55,20 @@ class Finding:
     claims: tuple[Claim, ...] = ()
 
 
+class ByTime:
+    """Records that can be asked for by time. Same answer, same order as testing every record; only quicker."""
+
+    def __init__(self, events: list[Event], moments: dict[int, datetime]) -> None:
+        self.events = events
+        self.order = sorted(range(len(events)), key=lambda i: moments[id(events[i])])
+        self.times = [moments[id(events[i])] for i in self.order]
+
+    def between(self, first: datetime, last: datetime) -> list[tuple[int, Event]]:
+        """(place in the list, record) for every record from first to last, both included."""
+        found = self.order[bisect_left(self.times, first):bisect_right(self.times, last)]
+        return [(i, self.events[i]) for i in sorted(found)]
+
+
 @dataclass
 class CaseView:
     """The merged events, sliced the ways the rules need. Rules read it and never change it."""
@@ -65,11 +80,25 @@ class CaseView:
         self.holder = self.settings.account_holder
         timed = [e for e in self.events if e.time_utc]
         self.timed = timed
-        self.talk = [e for e in timed if (e.source_kind == "chat" and e.type == "message") or e.source_kind == "audio"]
+        self.moments = {id(e): instant(e.time_utc) for e in timed}
+        self.talk = [e for e in timed if (e.source_kind == "chat" and e.type == "message") or is_speech(e)]
         self.holder_talk = [e for e in self.talk if self.holder and e.sender == self.holder and not e.is_forwarded]
         self.sms = [e for e in timed if e.source_kind == "sms"]
         self.debits = [e for e in self.sms if e.type == "payment_debit"]
         self.calls = [e for e in timed if e.source_kind == "call_log"]
+        self.debits_by_time = ByTime(self.debits, self.moments)
+        self.sms_by_time = ByTime(self.sms, self.moments)
+        self.calls_by_time = ByTime(self.calls, self.moments)
+        self._timed_by_time: Optional[ByTime] = None
+
+    def at(self, e: Event) -> datetime:
+        return self.moments[id(e)]
+
+    @property
+    def timed_by_time(self) -> ByTime:
+        if self._timed_by_time is None:
+            self._timed_by_time = ByTime(self.timed, self.moments)
+        return self._timed_by_time
 
     def numbers(self, e: Event, kind: str) -> Iterator[tuple[Claim, float]]:
         for c in claims_of(e, kind):
@@ -86,8 +115,9 @@ class CaseView:
         self.problems.append({"file": e.source.file, "error": f"{e.source.label()}: {what}"})
 
 
-def at(e: Event) -> datetime:
-    return instant(e.time_utc)
+def is_speech(e: Event) -> bool:
+    """Something heard in a recording: a call, or the sound of a video. Text seen in a video is not speech."""
+    return e.source_kind == "audio" or (e.source_kind == "video" and e.type == "call_segment")
 
 
 def claims_of(e: Event, kind: str) -> list[Claim]:
@@ -122,8 +152,8 @@ def location(case: CaseView) -> Iterator[Finding]:
             if at_home and not NEGATION.search(said.text):
                 places = [Claim(kind="location", value=home, quote=at_home.group(0))]
         for c in places:
-            for paid in case.debits:
-                if not paid.place or paid.place == c.value or abs(at(paid) - at(said)) > window:
+            for _, paid in case.debits_by_time.between(case.at(said) - window, case.at(said) + window):
+                if not paid.place or paid.place == c.value:
                     continue
                 other = " The SMS does not show the account number in the case notes." if last4 and last4 not in paid.text else ""
                 yield Finding(
@@ -140,11 +170,12 @@ def amount(case: CaseView) -> Iterator[Finding]:
     p = SETTINGS["R2_amount"]
     for said in case.holder_talk:
         for c, claimed in case.numbers(said, "amount_sent"):
-            near = [d for d in case.debits if d.amount is not None
-                    and -timedelta(minutes=p["before_min"]) <= at(d) - at(said) <= timedelta(minutes=p["after_min"])]
+            near = [d for _, d in case.debits_by_time.between(case.at(said) - timedelta(minutes=p["before_min"]),
+                                                              case.at(said) + timedelta(minutes=p["after_min"]))
+                    if d.amount is not None]
             if not near or any(abs(d.amount - claimed) < p["tolerance_rs"] for d in near):
                 continue
-            paid = min(near, key=lambda d: abs(at(d) - at(said)))
+            paid = min(near, key=lambda d: abs(case.at(d) - case.at(said)))
             yield Finding(
                 "claim_vs_evidence", "amount", record(said, "stated amount", rupees(claimed)),
                 record(paid, "debited amount", rupees(paid.amount)), [said, paid],
@@ -160,17 +191,18 @@ def upi_id(case: CaseView) -> Iterator[Finding]:
     to shops or other people within the hour are not evidence that the given ID was not the one paid.
     """
     lookback = timedelta(minutes=SETTINGS["R3_upi_id"]["lookback_min"])
-    mentions = [(e, c) for e in case.talk for c in claims_of(e, "upi_id")]
     first: dict[str, tuple[Event, list]] = {}
-    for e, c in mentions:
-        after = [d for d in case.debits if d.vpa and timedelta(0) <= at(d) - at(e) <= lookback]
-        if after:
-            d = min(after, key=at)
-            first.setdefault(d.event_id, (d, []))[1].append((e, c))
+    with_id = ByTime([d for d in case.debits if d.vpa], case.moments)
+    for e in case.talk:
+        for c in claims_of(e, "upi_id"):
+            after = [d for _, d in with_id.between(case.at(e), case.at(e) + lookback)]
+            if after:
+                d = min(after, key=case.at)
+                first.setdefault(d.event_id, (d, []))[1].append((e, c))
     for paid, recent in first.values():
         if any(c.value.lower() == paid.vpa.lower() or (c.spoken and may_be_same_id(c.value, paid.vpa)) for _, c in recent):
             continue
-        said, c = max(recent, key=lambda ec: at(ec[0]))
+        said, c = max(recent, key=lambda ec: case.at(ec[0]))
         yield Finding(
             "claim_vs_evidence", "upi_id", record(said, "UPI ID given", c.value), record(paid, "UPI ID paid", paid.vpa),
             [said, paid],
@@ -182,14 +214,16 @@ def upi_id(case: CaseView) -> Iterator[Finding]:
 def otp_then_debit(case: CaseView) -> Iterator[Finding]:
     """R4: an OTP is shared and money leaves the account soon after. A sequence to check, not a disagreement."""
     window = timedelta(minutes=SETTINGS["R4_otp_then_debit"]["window_min"])
-    speakers = case.holder_talk + [e for e in case.talk if e.source_kind == "audio" and e not in case.holder_talk]
+    holder = {id(e) for e in case.holder_talk}
+    speakers = case.holder_talk + [e for e in case.talk if is_speech(e) and id(e) not in holder]
+    otp_sms = [s for s in case.sms if s.type == "otp_sms"]
     for said in speakers:
         for c in claims_of(said, "otp_shared"):
-            after = [d for d in case.debits if timedelta(0) <= at(d) - at(said) <= window]
+            after = [d for _, d in case.debits_by_time.between(case.at(said), case.at(said) + window)]
             if not after:
                 continue
-            paid = min(after, key=at)
-            sms = [s for s in case.sms if s.type == "otp_sms" and c.value in s.text.replace(" ", "")][:1]
+            paid = min(after, key=case.at)
+            sms = [s for s in otp_sms if c.value in s.text.replace(" ", "")][:1]
             debit = rupees(paid.amount) if paid.amount is not None else "an amount that could not be read"
             yield Finding(
                 "pattern", "otp_then_debit", record(said, "OTP shared", c.value), record(paid, "debited amount", debit),
@@ -200,17 +234,22 @@ def otp_then_debit(case: CaseView) -> Iterator[Finding]:
                 "The SMS does not show whether this OTP approved this debit.", claims=(c,))
 
 
+def needs_a_time(e: Event) -> bool:
+    """A photo, a PDF page or text seen in a video often carries no time. It stays in the undated list, without a flag."""
+    return e.source_kind not in ("image", "pdf", "video") or is_speech(e)
+
+
 def missing_time(case: CaseView) -> Iterator[Finding]:
     """R5: one finding per record, but one per recording when none of its segments has a clock time."""
     timed_files = {e.source.evidence_id for e in case.timed}
     whole: dict[str, list[Event]] = {}
     for e in case.events:
-        if e.source_kind == "audio" and e.source.evidence_id not in timed_files:
+        if is_speech(e) and e.source.evidence_id not in timed_files:
             whole.setdefault(e.source.evidence_id, []).append(e)
     for e in case.events:
-        if e.time_utc is not None:
+        if e.time_utc is not None or not needs_a_time(e):
             continue
-        group = whole.get(e.source.evidence_id, [e]) if e.source_kind == "audio" else [e]
+        group = whole.get(e.source.evidence_id, [e]) if is_speech(e) else [e]
         if e is not group[0]:
             continue
         written = e.raw_time.strip(" ?")
@@ -230,8 +269,9 @@ def repeated_sms(case: CaseView) -> Iterator[Finding]:
     for i, a in enumerate(case.sms):
         if a.event_id in grouped:
             continue
-        copies = [b for b in case.sms[i + 1:] if b.event_id not in grouped and a.sender == b.sender
-                  and abs(at(a) - at(b)) <= timedelta(seconds=p["window_s"])
+        window = timedelta(seconds=p["window_s"])
+        copies = [b for j, b in case.sms_by_time.between(case.at(a) - window, case.at(a) + window)
+                  if j > i and b.event_id not in grouped and a.sender == b.sender
                   and NUMBERS.findall(a.text) == NUMBERS.findall(b.text)
                   and fuzz.ratio(a.text, b.text) / 100 >= p["min_similarity"]]
         if copies:
@@ -271,8 +311,8 @@ def asleep_but_active(case: CaseView) -> Iterator[Finding]:
             continue
         number = case.settings.contacts.get(who)
         for c in claims_of(said, "asleep_or_away"):
-            active = [e for e in case.timed if e is not said and timedelta(0) < at(said) - at(e) <= lookback
-                      and at(e).astimezone(IST).hour in NIGHT
+            active = [e for _, e in case.timed_by_time.between(case.at(said) - lookback, case.at(said))
+                      if e is not said and case.at(e) < case.at(said) and case.at(e).astimezone(IST).hour in NIGHT
                       and (e.sender == who or (number and e.meta.get("number") == number))]
             if active:
                 times = ", ".join(when(e) for e in active[:4])
@@ -296,9 +336,9 @@ def call_time(case: CaseView) -> Iterator[Finding]:
     for said in case.talk:
         number = case.settings.contacts.get(said.sender)
         for c, hour in case.numbers(said, "call_time"):
-            calls = [e for e in case.calls if number and e.meta.get("number") == number and e.meta.get("duration_s", 0) > 0
-                     and timedelta(0) <= at(said) - at(e) <= timedelta(hours=p["lookback_h"])]
-            if not calls or any(_near(at(e).astimezone(IST), int(hour), timedelta(minutes=p["tolerance_min"])) for e in calls):
+            calls = [e for _, e in case.calls_by_time.between(case.at(said) - timedelta(hours=p["lookback_h"]), case.at(said))
+                     if number and e.meta.get("number") == number and e.meta.get("duration_s", 0) > 0]
+            if not calls or any(_near(case.at(e).astimezone(IST), int(hour), timedelta(minutes=p["tolerance_min"])) for e in calls):
                 continue
             times = ", ".join(when(e) for e in calls)
             yield Finding(

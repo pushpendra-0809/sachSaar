@@ -19,6 +19,10 @@ fpdf2>=2.8
 uharfbuzz>=0.39     # correct Devanagari shaping in the PDF (optional; the report works without it)
 av>=11,<17          # faster-whisper 1.2.1 fails on av 19+
 
+# Large live cases (docs/LARGE_CASES.md)
+pypdfium2>=5        # PDF text and page pictures, read page by page
+pyobjc-framework-Vision; sys_platform == "darwin"   # text in photos, scans and videos; without it they are listed, not read
+
 # Tests
 pytest>=8
 jsonschema>=4.20
