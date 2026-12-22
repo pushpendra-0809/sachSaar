@@ -42,6 +42,9 @@ sachSaar/
 │   ├── events.schema.json
 │   └── flags.schema.json
 ├── data/
+│   ├── metadata/
+│   ├── originals/
+│   ├── processed/
 │   └── synthetic_cases/
 ├── ui/
 ├── tests/
@@ -49,7 +52,7 @@ sachSaar/
     └── CONTRIBUTING.md
 ```
 
-Empty directories currently include `.gitkeep` files so Git tracks the structure.
+Empty directories currently include `.gitkeep` files so Git tracks the structure. Downstream modules must treat `data/originals/` as strictly read-only.
 
 ## Team & Module Ownership
 
