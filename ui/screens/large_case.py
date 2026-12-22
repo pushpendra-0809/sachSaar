@@ -103,7 +103,8 @@ def _progress(case_id: str) -> None:
         ready = sum(s["files"].get(k, 0) for k in ("done", "duplicate", "unsupported", "failed"))
         show(f"{badge(word, tone)} <span class='ss-info'>{esc(s['folder'])}</span>")
         strip([("events on the timeline", f"{s['events']:,}", ""), ("undated", f"{s['undated']:,}", ""), ("findings", f"{s['flags']:,}", ""),
-               ("files", f"{ready} of {total}", ""), ("in all", size(s["bytes"]), ""), ("working time", lasted(s["work_s"]), ""), ("most memory used", size(s["peak"]), "")])
+               ("files", f"{ready} of {total}", ""), ("in all", size(s["bytes"]), ""), ("working time", lasted(s["work_s"]), "")]
+              + ([("most memory used", size(s["peak"]), "")] if s["peak"] else []))
         st.progress(min(1.0, s["progress"]), text=f"{100 * s['progress']:.0f}% of the data" + (f" · now: {s['now']}" if s["now"] and s["running"] else ""))
         if s["error"]:
             st.error(s["error"])

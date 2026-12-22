@@ -111,6 +111,7 @@ finished part.
   solved by the time of writing. The engine then finishes everything else, tries once more at the end, and marks the photos, scans and videos
   concerned as failed. Free disk space or restart the Mac, then resume. The helper that calls it was rewritten after the full run; it was checked
   on 320 photos with macOS's simpler reader, not yet with the accurate one.
+- It was built and measured on a Mac. The Windows code paths are only simulated in the tests, not tried on a Windows computer.
 - No speaker is identified. Rules that need to know who said something do not use recordings.
 - Moving pictures without text are checked every 5 seconds until some text appears; text shown for less than that can be missed.
 - If a run stops with less than 2 GB of free disk space, make room and resume.

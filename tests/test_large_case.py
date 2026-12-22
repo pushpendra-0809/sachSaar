@@ -121,6 +121,7 @@ def test_every_exported_event_says_what_its_time_is_and_how_sure_the_reading_is(
 
 # ---- stopping and going on
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no SIGKILL")
 def test_a_killed_worker_goes_on_without_losing_or_doubling_anything(large, tmp_path):
     chat(large.folder / "chat.txt", 60_000)
     full = everything(large("FULL"))
@@ -455,3 +456,38 @@ def test_when_nothing_can_be_read_the_case_goes_on_and_comes_back(large, monkeyp
     assert [(e.event_id, e.time_utc, e.text) for e in now] == [(early[0].event_id, "2026-03-18T05:06:10+00:00", "Paid Rs 500")]  # one event, not two
     row = store.file(late["file_id"])
     assert (row["state"], row["events"], row["error"]) == ("done", 1, None)
+
+
+WINDOWS = """
+import sys, types
+import streamlit, sqlalchemy, pandas, av  # these ask for the same modules, and would take this for a real Windows
+class NotHere:
+    def find_spec(self, name, path=None, target=None):
+        if name in ("fcntl", "resource"):
+            raise ImportError(name)
+sys.meta_path.insert(0, NotHere())
+for name in ("fcntl", "resource"):
+    sys.modules.pop(name, None)
+held = set()
+def locking(fd, mode, n):
+    import os
+    key = os.fstat(fd).st_ino
+    if key in held:
+        raise OSError("locked")
+    held.add(key)
+sys.modules["msvcrt"] = types.SimpleNamespace(LK_NBLCK=2, locking=locking)
+import ui.main
+from pathlib import Path
+from modules.ingestion import large_case as lc
+assert lc.fcntl is None
+lc.create("W", Path(sys.argv[1])).close()
+print(lc.work("W", say=lambda s: None), lc.CaseStore("W").count(), lc.is_running("W"))
+"""
+
+
+def test_the_app_opens_and_a_case_runs_without_the_unix_only_modules(large, tmp_path):
+    """Windows has no fcntl and no resource. Importing the page must not stop the whole app there."""
+    chat(large.folder / "a.txt", 7)
+    got = subprocess.run([sys.executable, "-c", WINDOWS, str(large.folder)], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert got.returncode == 0, got.stderr[-1500:]
+    assert got.stdout.split()[:2] == ["finished", "7"]

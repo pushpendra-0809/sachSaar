@@ -13,11 +13,9 @@ from __future__ import annotations
 
 import argparse
 import ctypes
-import fcntl
 import json
 import os
 import platform
-import resource
 import shutil
 import stat
 import subprocess
@@ -27,6 +25,13 @@ import traceback
 from itertools import islice
 from pathlib import Path
 from typing import Callable, Iterator, Optional
+
+try:
+    import fcntl
+    import resource
+except ImportError:  # Windows
+    fcntl = resource = None
+    import msvcrt
 
 import modules.flags  # noqa: F401  (first: modules.ingestion.inputs and modules.flags import each other)
 from modules.flags.claims import regex_claims
@@ -616,6 +621,8 @@ def memory() -> dict:
         buf = (ctypes.c_uint64 * 64)()
         if ctypes.CDLL(None).proc_pid_rusage(os.getpid(), 4, ctypes.byref(buf)) == 0:
             return {"now": buf[2 + 7], "peak": buf[2 + 28]}  # ri_phys_footprint, ri_lifetime_max_phys_footprint
+    if resource is None:
+        return {"now": 0, "peak": 0}  # not measured on Windows
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if platform.system() == "Darwin" else 1024)
     return {"now": peak, "peak": peak}
 
@@ -630,9 +637,19 @@ class Lock:
     """Held by the running worker. The system lets go of it when the process ends, however it ends."""
 
     def __init__(self, path: Path) -> None:
-        self.file = open(path, "a")
+        self.file = open(path, "a+")
 
     def take(self, wait: bool = False) -> bool:
+        if fcntl is None:
+            while True:
+                try:
+                    self.file.seek(0)
+                    msvcrt.locking(self.file.fileno(), msvcrt.LK_NBLCK, 1)
+                    return True
+                except OSError:
+                    if not wait:
+                        return False
+                    time.sleep(1)
         try:
             fcntl.flock(self.file, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
             return True
