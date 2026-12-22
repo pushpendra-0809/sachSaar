@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 import streamlit as st
 
+from ui.demo import is_demo
 from ui.config import get_settings
 from ui.review import audit
 from ui.services import demo_service
@@ -25,7 +26,7 @@ def render() -> None:
         st.subheader("Synthetic demo cases")
         info("Loads Cases A to D from data/synthetic_cases through the normal upload, hashing and processing path. Audio uses "
              "saved speech-recognition output where present, otherwise a hand-written transcript labelled as such.")
-        if st.button("Load demo cases", type="primary"):
+        if not is_demo() and st.button("Load demo cases", type="primary"):
             _load_demo()
     s = get_settings()
     st.subheader("Configuration (from .env)")

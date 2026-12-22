@@ -6,6 +6,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+from ui.demo import is_demo
 from ui.contracts.schemas import CaseSettings
 from ui.db import repo
 from ui.services import case_service
@@ -15,20 +16,21 @@ from ui.screens.state import current_case_id, go, reviewer, set_case
 
 def render() -> None:
     page_header("Cases", sub="Create, open, update and archive cases")
-    with st.expander("Create a new case", expanded=not repo.list_cases()):
-        with st.form("new_case", clear_on_submit=True):
-            title = st.text_input("Case title")
-            desc = st.text_area("Description", height=80)
-            synthetic = st.checkbox("This case uses synthetic demonstration data", value=True)
-            if st.form_submit_button("Create case", type="primary"):
-                try:
-                    row = case_service.create_case(title, desc, reviewer(), synthetic)
-                except case_service.CaseError as err:
-                    st.error(str(err))
-                else:
-                    set_case(row.case_id)
-                    st.success(f"Created {row.case_id}. Add evidence next.")
-                    go("Evidence")
+    if not is_demo():
+        with st.expander("Create a new case", expanded=not repo.list_cases()):
+            with st.form("new_case", clear_on_submit=True):
+                title = st.text_input("Case title")
+                desc = st.text_area("Description", height=80)
+                synthetic = st.checkbox("This case uses synthetic demonstration data", value=True)
+                if st.form_submit_button("Create case", type="primary"):
+                    try:
+                        row = case_service.create_case(title, desc, reviewer(), synthetic)
+                    except case_service.CaseError as err:
+                        st.error(str(err))
+                    else:
+                        set_case(row.case_id)
+                        st.success(f"Created {row.case_id}. Add evidence next.")
+                        go("Evidence")
 
     cases = repo.list_cases()
     if not cases:
@@ -54,7 +56,7 @@ def render() -> None:
             go("Evidence")
     case_banner(case)
     status = c3.selectbox("Status", case_service.CASE_STATUSES, format_func=CASE_STATUS.get,
-                          index=case_service.CASE_STATUSES.index(case.status), key=f"status_{chosen}")
+                          index=case_service.CASE_STATUSES.index(case.status), key=f"status_{chosen}", disabled=is_demo())
     if status != case.status:
         case_service.set_status(chosen, status, reviewer())
         st.toast(f"{chosen} is now {CASE_STATUS[status].lower()}.")
@@ -71,7 +73,7 @@ def render() -> None:
         headers = st.text_input("Known bank SMS sender IDs (comma separated)", ", ".join(s.known_bank_sender_headers))
         words = st.text_input("Bank keywords (comma separated)", ", ".join(s.bank_keywords))
         contacts = st.text_area("Contacts (JSON: name to number)", json.dumps(s.contacts, ensure_ascii=False))
-        if st.form_submit_button("Save case details"):
+        if st.form_submit_button("Save case details", disabled=is_demo()):
             try:
                 new = CaseSettings(account_holder=holder.strip(), account_last4=last4.strip(),
                                    home_city=home_city.strip(),
@@ -85,19 +87,20 @@ def render() -> None:
                 repo.update_case(chosen, processing_status="needs_processing")
                 st.success("Saved. Re-process the case to apply.")
 
-    with st.expander("Delete this case permanently"):
-        st.warning("Deleting removes the stored originals, events, flags and decisions for this case. It cannot be "
-                   "undone. A deletion record with the evidence hashes and the audit log entries are kept. "
-                   "Prefer archiving.")
-        with st.form(f"delete_{chosen}"):
-            confirm = st.text_input(f"Type {chosen} to confirm")
-            reason = st.text_input("Reason")
-            if st.form_submit_button("Delete permanently"):
-                try:
-                    case_service.delete_case(chosen, reviewer(), confirm, reason)
-                except case_service.CaseError as err:
-                    st.error(str(err))
-                else:
-                    set_case(None)
-                    st.success(f"{chosen} deleted.")
-                    st.rerun()
+    if not is_demo():
+        with st.expander("Delete this case permanently"):
+            st.warning("Deleting removes the stored originals, events, flags and decisions for this case. It cannot be "
+                       "undone. A deletion record with the evidence hashes and the audit log entries are kept. "
+                       "Prefer archiving.")
+            with st.form(f"delete_{chosen}"):
+                confirm = st.text_input(f"Type {chosen} to confirm")
+                reason = st.text_input("Reason")
+                if st.form_submit_button("Delete permanently"):
+                    try:
+                        case_service.delete_case(chosen, reviewer(), confirm, reason)
+                    except case_service.CaseError as err:
+                        st.error(str(err))
+                    else:
+                        set_case(None)
+                        st.success(f"{chosen} deleted.")
+                        st.rerun()
