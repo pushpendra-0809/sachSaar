@@ -91,7 +91,12 @@ def extract_segments(transcript_data: dict) -> list[dict]:
     if not isinstance(transcript_data, dict):
         raise ValueError("transcript_data must be a dictionary.")
 
-    transcripts = transcript_data.get("transcripts", [])
+    if "transcripts" not in transcript_data:
+        raise ValueError(
+            "transcript_data is missing required 'transcripts' key."
+        )
+
+    transcripts = transcript_data["transcripts"]
     if not isinstance(transcripts, list):
         raise ValueError("'transcripts' field must be a list.")
 

@@ -81,6 +81,17 @@ class TestTranscriptInput(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             load_transcripts(missing)
 
+    def test_missing_transcripts_key_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            extract_segments({"schema_version": "1.0"})
+        self.assertIn("transcripts", str(ctx.exception))
+
+    def test_empty_transcripts_list_returns_empty_list(self) -> None:
+        self.assertEqual(
+            extract_segments({"schema_version": "1.0", "transcripts": []}),
+            [],
+        )
+
     def test_invalid_transcript_structure_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
             extract_segments({"transcripts": "not-a-list"})
