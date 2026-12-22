@@ -5,6 +5,8 @@ streamlit
 faster-whisper
 pandas
 pydantic
+# Event extraction (Himani)
+google-genai>=3.12.0,<4.0.0
 
 # Timeline, flags and review screen (Himanshu)
 rapidfuzz>=3.9
