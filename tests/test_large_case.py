@@ -330,7 +330,8 @@ def test_the_page_shows_a_large_case_and_opens_its_sources(large, isolated_home)
     at.session_state["nav"] = "Large case"
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert any("Finished" in h.value for h in at.html if hasattr(h, "value")) or at.selectbox(key="large_pick").value == "C1"
+    html_texts = [getattr(h, "body", None) or getattr(h, "value", "") for h in at.get("html")]
+    assert any("Finished" in text for text in html_texts) or at.selectbox(key="large_pick").value == "C1"
     first = next(store.events("ts IS NOT NULL"))
     at.selectbox(key="lt_open").set_value(first.event_id).run()
     assert not at.exception

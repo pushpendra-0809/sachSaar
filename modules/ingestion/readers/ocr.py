@@ -15,6 +15,7 @@ import pickle
 import select
 import subprocess
 import sys
+import threading
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -95,6 +96,31 @@ def try_again() -> None:
     _down_until = 0.0
 
 
+def _load_with_timeout(pipe, timeout_s: float):
+    """Read one pickled response from a helper pipe with a cross-platform timeout."""
+    if os.name != "nt":
+        if not select.select([pipe], [], [], timeout_s)[0]:
+            raise RuntimeError(f"no answer in {timeout_s} s")
+        return pickle.load(pipe)
+
+    result: dict[str, object] = {}
+
+    def _reader() -> None:
+        try:
+            result["value"] = pickle.load(pipe)
+        except BaseException as exc:  # propagate EOFError, OSError, UnpicklingError
+            result["error"] = exc
+
+    thread = threading.Thread(target=_reader, daemon=True)
+    thread.start()
+    thread.join(timeout=timeout_s)
+    if thread.is_alive():
+        raise RuntimeError(f"no answer in {timeout_s} s")
+    if "error" in result:
+        raise result["error"]  # type: ignore[misc]
+    return result["value"]
+
+
 def _ask(given: Union[str, bytes], width: int, height: int) -> list[dict]:
     global _helper, _done
     if _helper is not None and _done >= FRESH_AFTER:
@@ -103,9 +129,7 @@ def _ask(given: Union[str, bytes], width: int, height: int) -> list[dict]:
         _helper, _done = subprocess.Popen(HELPER, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL), 0
     pickle.dump((given, width, height), _helper.stdin)
     _helper.stdin.flush()
-    if not select.select([_helper.stdout], [], [], WAIT_S)[0]:
-        raise RuntimeError(f"no answer in {WAIT_S} s")
-    ok, answer = pickle.load(_helper.stdout)
+    ok, answer = _load_with_timeout(_helper.stdout, WAIT_S)
     if not ok:
         raise RuntimeError(answer)
     _done += 1
