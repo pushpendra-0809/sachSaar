@@ -6,4 +6,5 @@ open data (60 development, 20 validation, 20 locked final test, split by scam te
 
 | Round | Most common error (dev) | Fix | Before (dev / val / original) | After (dev / val / original) | Kept? |
 |---|---|---|---|---|---|
-| 0 | baseline | none | dev 61/65 correct, 13 FA, 4 traps failed; val 25/26, 2 FA, 1 trap failed; original 21/25, 0 FA | | |
+| 0 | baseline | none | dev 78/85, 13 FA, 4 traps failed; val 25/26, 2 FA, 1 trap failed; original 21/25, 0 FA | | |
+| 1 | false alarm upi_id (13): every later debit within 60 min was compared with a mentioned UPI ID | R3 compares a mentioned UPI ID only with the first debit after it | dev 78/85, 13 FA; val 25/26, 2 FA; original 21, 0 FA | dev 78/85, 0 FA, 0 traps failed; val 25/26, 0 FA, 0 traps failed; original 21, 0 FA | kept |
