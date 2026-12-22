@@ -154,13 +154,21 @@ def amount(case: CaseView) -> Iterator[Finding]:
 
 
 def upi_id(case: CaseView) -> Iterator[Finding]:
-    """R3: the UPI ID given in the conversation, against the UPI ID that was paid."""
+    """R3: the UPI ID given in the conversation, against the UPI ID of the first payment after it.
+
+    Only the first debit after a mention is compared: that is the payment the instruction was about. Later payments
+    to shops or other people within the hour are not evidence that the given ID was not the one paid.
+    """
     lookback = timedelta(minutes=SETTINGS["R3_upi_id"]["lookback_min"])
     mentions = [(e, c) for e in case.talk for c in claims_of(e, "upi_id")]
-    for paid in case.debits:
-        recent = [(e, c) for e, c in mentions if timedelta(0) <= at(paid) - at(e) <= lookback]
-        if not paid.vpa or not recent or any(
-                c.value.lower() == paid.vpa.lower() or (c.spoken and may_be_same_id(c.value, paid.vpa)) for _, c in recent):
+    first: dict[str, tuple[Event, list]] = {}
+    for e, c in mentions:
+        after = [d for d in case.debits if d.vpa and timedelta(0) <= at(d) - at(e) <= lookback]
+        if after:
+            d = min(after, key=at)
+            first.setdefault(d.event_id, (d, []))[1].append((e, c))
+    for paid, recent in first.values():
+        if any(c.value.lower() == paid.vpa.lower() or (c.spoken and may_be_same_id(c.value, paid.vpa)) for _, c in recent):
             continue
         said, c = max(recent, key=lambda ec: at(ec[0]))
         yield Finding(
