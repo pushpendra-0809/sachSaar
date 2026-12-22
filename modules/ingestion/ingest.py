@@ -39,10 +39,16 @@ def _find_existing_by_hash(
     originals_dir: Path,
     target_sha256: str,
     chunk_size: int,
+    size: int | None = None,
 ) -> Path | None:
-    """Return an existing file in ``originals_dir`` matching ``target_sha256``."""
+    """Return an existing file in ``originals_dir`` matching ``target_sha256``.
+
+    With ``size``, files of another size are not read: they cannot match.
+    """
     for entry in sorted(originals_dir.iterdir()):
         if not entry.is_file() or entry.name == ".gitkeep":
+            continue
+        if size is not None and entry.stat().st_size != size:
             continue
         if compute_sha256(entry, chunk_size=chunk_size) == target_sha256:
             return entry
@@ -132,6 +138,7 @@ def ingest_evidence(
             originals_path,
             source_sha256,
             chunk_size=chunk_size,
+            size=source.stat().st_size,
         )
         if existing_match is not None:
             raise DuplicateEvidenceError(

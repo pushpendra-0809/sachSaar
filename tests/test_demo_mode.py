@@ -51,3 +51,9 @@ def test_demo_does_not_claim_to_be_local(monkeypatch):
     assert access_label("localhost", "localhost:8501")[0] == "Public demo, synthetic only"
     monkeypatch.setenv("SACHSAAR_DEMO", "0")
     assert access_label("localhost", "localhost:8501")[0] == "This computer only"
+
+
+def test_demo_cannot_read_folders_on_the_server(monkeypatch, tmp_path):
+    at = _run(monkeypatch, tmp_path, "Large case")
+    assert not at.exception and "Turned off in the public demo" in " ".join(h.value for h in at.html if hasattr(h, "value")) + " ".join(i.value for i in at.info) + " ".join(m.value for m in at.markdown)
+    assert not at.text_input and not [b for b in at.button if "Import" in b.label]

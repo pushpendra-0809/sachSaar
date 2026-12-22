@@ -8,7 +8,6 @@ What a format does not carry is written as "not provided". Files and records tha
 """
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -21,10 +20,11 @@ from modules.flags.claims import add_claims
 from modules.timeline.models import CaseSettings, Claim, Event, SourceMeta, SourceRef, Transcript
 from modules.flags.places import canonical
 from modules.timeline.transcript_events import transcript_to_events
+from modules.ingestion.hashing import compute_sha256
 from modules.ingestion.readers.chat import parse_chat
-from modules.ingestion.readers.common import ParseContext, read_text
+from modules.ingestion.readers.common import ParseContext, open_text
 from modules.ingestion.readers.email_file import parse_email
-from modules.ingestion.readers.tables import parse_call_log, parse_file_meta, parse_sms, table_rows
+from modules.ingestion.readers.tables import parse_call_log, parse_file_meta, parse_sms, table_header
 from modules.timeline.time_normalizer import IST, from_aware, instant, zone
 
 READERS = {"chat": parse_chat, "sms": parse_sms, "call_log": parse_call_log, "file_meta": parse_file_meta, "email": parse_email}
@@ -81,7 +81,8 @@ def guess_kind(path: Path) -> Optional[str]:
     if suffix in {".txt", ".eml"}:
         return {".txt": "chat", ".eml": "email"}[suffix]
     if suffix == ".csv":
-        cols = {h.lower() for h in table_rows(read_text(path))[0]}
+        with open_text(path) as f:
+            cols = {h.lower() for h in table_header(f)}
         if "body" in cols:
             return "sms"
         if "number" in cols:
@@ -96,8 +97,10 @@ def source_meta(path: Path, notes: dict, default_zone: Optional[str]) -> Optiona
     default_timezone, then --default-tz, then the case's default_timezone, then IST. All of those are "assumed"."""
     given = dict((notes.get("sources") or {}).get(path.name) or {})
     kind = given.get("kind") or guess_kind(path)
-    if kind is None:
-        return None
+    return None if kind is None else meta_from(given, kind, notes, default_zone)
+
+
+def meta_from(given: dict, kind: str, notes: dict, default_zone: Optional[str] = None) -> SourceMeta:
     stated = given.get("timezone")
     name = stated or given.get("default_timezone") or default_zone or notes.get("default_timezone") or DEFAULT_ZONE
     if kind != "email":  # an e-mail's Date header carries its own offset
@@ -108,7 +111,7 @@ def source_meta(path: Path, notes: dict, default_zone: Optional[str]) -> Optiona
 
 def find_transcript(audio: Path) -> Optional[Transcript]:
     """A saved speech-recognition result for exactly this recording, matched by SHA-256. Never a hand-written one."""
-    digest = hashlib.sha256(audio.read_bytes()).hexdigest()
+    digest = compute_sha256(audio)
     for p in sorted(TRANSCRIPTS.glob(f"{digest}__*.json")):
         return Transcript.model_validate({**read_json(p), "cached": True})
     return None
