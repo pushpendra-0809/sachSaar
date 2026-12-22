@@ -437,8 +437,21 @@ def test_when_nothing_can_be_read_the_case_goes_on_and_comes_back(large, monkeyp
     assert {f["state"] for f in store.files()} == {"done"} and store.count("kind='image'") == 5
 
     monkeypatch.setattr(ocr, "_ask", lambda *a: (_ for _ in ()).throw(RuntimeError("e5rt 13")))
-    Image.new("RGB", (99, 40)).save(large.folder / "later.png")
+    exif = Image.Exif()
+    exif.get_ifd(0x8769)[36867] = "2026:03:18 10:36:10"
+    exif[271] = "Phone"  # Pillow saves nothing when only the inner block is filled
+    Image.new("RGB", (99, 40)).save(large.folder / "later.png", exif=exif)
     store = large()
     late = store.files("name='later.png'")[0]
     assert late["state"] == "failed" and "restart the Mac" in late["error"] and lc.status("C1")["state"] == "finished"
+    early = list(store.events("file_id=?", (late["file_id"],)))  # its date is known, so it is on the timeline already
+    assert [(e.time_utc, e.text) for e in early] == [("2026-03-18T05:06:10+00:00", "")] and "not read yet" in early[0].meta["text_status"]
+
+    monkeypatch.setattr(ocr, "_ask", lambda *a: [{"text": "Paid Rs 500", "confidence": 1.0, "box": [0, 0, 1, 1]}])
+    lc.retry_failed(store)
     ocr.try_again()
+    store = large()
+    now = list(store.events("file_id=?", (late["file_id"],)))
+    assert [(e.event_id, e.time_utc, e.text) for e in now] == [(early[0].event_id, "2026-03-18T05:06:10+00:00", "Paid Rs 500")]  # one event, not two
+    row = store.file(late["file_id"])
+    assert (row["state"], row["events"], row["error"]) == ("done", 1, None)

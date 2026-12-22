@@ -23,8 +23,8 @@ NAME_DATE = re.compile(r"(?<!\d)(20\d{2})[-_]?(0[1-9]|1[0-2])[-_]?([0-3]\d)(?!\d
 VERSION = f"image-1/{ocr.VERSION}"
 
 
-def look(path: Path) -> dict:
-    found: dict = {"width": 0, "height": 0, "taken": "", "offset": "", "camera": "", "gps": None, "lines": [], "read": ocr.available()}
+def look(path: Path, read_text: bool = True) -> dict:
+    found: dict = {"width": 0, "height": 0, "taken": "", "offset": "", "camera": "", "gps": None, "lines": [], "read": read_text and ocr.available()}
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -106,7 +106,8 @@ def to_event(ctx: ParseContext, found: dict) -> Event:
     if lines:
         meta |= {"extraction_confidence": round(sum(r["confidence"] for r in lines) / len(lines), 2), "lines": lines}
     else:
-        meta["text_status"] = "no text found" if found["read"] else "text not read: no text recognition on this computer"
+        meta["text_status"] = "no text found" if found["read"] else ("text not read yet: macOS's text recognition was not working" if ocr.available()
+                                                                               else "text not read: no text recognition on this computer")
     segment = f"image {found['width']}x{found['height']}" + (f", text at {ocr.area(lines)}" if lines else "")
     return Event(event_id=ctx.event_id("I1"), case_id=ctx.case_id, time_utc=t.utc, time_ist=t.ist, time_status=t.status,
                  raw_time=t.raw, source=SourceRef(evidence_id=ctx.evidence_id, file=ctx.display_name, segment=segment),

@@ -284,8 +284,13 @@ class Worker:
             self.beat()
 
     def image(self, f, ctx: ParseContext) -> None:
-        found = self.once(lambda: image_file.look(ctx.path), f["sha256"], image_file.VERSION, found_ok=lambda v: v["read"])
-        self.store.add_part(f["file_id"], "image", 0, [self.ready(image_file.to_event(ctx, found))], done=1, total=1)
+        try:
+            found = self.once(lambda: image_file.look(ctx.path), f["sha256"], image_file.VERSION, found_ok=lambda v: v["read"])
+        except ocr.Down:  # the camera's own date needs no text recognition: show the photo now, add its text when the file is tried again
+            found = image_file.look(ctx.path, read_text=False)
+            self.store.add_part(f["file_id"], "image without text", 0, [self.ready(image_file.to_event(ctx, found))])
+            raise
+        self.store.add_part(f["file_id"], "image", 0, [self.ready(image_file.to_event(ctx, found))], instead_of="image without text", done=1, total=1)
 
     def once(self, work: Callable[[], dict], *key, found_ok: Callable[[dict], bool] = lambda v: True) -> dict:
         value = self.cache.get(*key)

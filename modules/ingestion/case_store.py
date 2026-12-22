@@ -119,12 +119,18 @@ class CaseStore:
 
     # ---- events
     def add_part(self, file_id: int, stage: str, n: int, rows: Iterable[tuple[Event, bool]],
-                 skipped: Iterable[tuple[float, float, str, float]] = (), **progress: Any) -> int:
-        """Events, skipped ranges and the "done" mark for one part of one file: all of it, or none of it."""
+                 skipped: Iterable[tuple[float, float, str, float]] = (), instead_of: str = "", **progress: Any) -> int:
+        """Events, skipped ranges and the "done" mark for one part of one file: all of it, or none of it.
+
+        instead_of names an earlier, incomplete stage of the same file whose events these ones replace.
+        """
         packed = [self._pack(file_id, e, for_rules) for e, for_rules in rows]
         with self.change() as db:
             if db.execute("INSERT OR IGNORE INTO parts VALUES(?,?,?)", (file_id, stage, n)).rowcount == 0:
                 return 0
+            if instead_of and db.execute("DELETE FROM parts WHERE file_id=? AND stage=?", (file_id, instead_of)).rowcount:
+                db.execute("DELETE FROM events WHERE file_id=?", (file_id,))
+                db.execute("UPDATE files SET events=0 WHERE file_id=?", (file_id,))
             db.executemany("INSERT INTO events(event_id,file_id,kind,sender,ts,for_rules,same,payload) VALUES(?,?,?,?,?,?,?,?)", packed)
             db.executemany("INSERT INTO skipped VALUES(?,?,?,?,?)", [(file_id, *s) for s in skipped])
             db.execute("UPDATE files SET events=events+? WHERE file_id=?", (len(packed), file_id))
