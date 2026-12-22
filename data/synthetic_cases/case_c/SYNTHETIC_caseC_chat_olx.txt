@@ -1,0 +1,6 @@
+SYNTHETIC DATA for SachSaar Case C. All people, numbers and IDs are fictional.
+12/03/26, 12:00 pm - OLX Buyer: bhai QR scan karo payment receive karne ke liye
+12/03/26, 12:02 pm - Farhan Ali: मैं दिल्ली में हूँ, शाम को करता हूँ
+12/03/26, 12:30 pm - Farhan Ali: main ghar pe hoon, ab bhejo
+12/03/26, 1:15 pm - Farhan Ali: Mumbai mein nahi hoon yaar, Pune mein hoon
+12/03/26 - Farhan Ali: ye kya hai

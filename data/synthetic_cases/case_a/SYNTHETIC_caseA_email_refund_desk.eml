@@ -1,0 +1,10 @@
+Received: from smtp.hdfc-refunds.example by mx.mail.example; Thu, 12 Mar 2026 11:55:10 +0530
+From: HDFC Refund Desk <refund-desk@hdfc-refunds.example>
+To: ankit.sharma@mail.example
+Subject: Refund request registered
+Date: Thu, 12 Mar 2026 11:55:02 +0530
+X-Synthetic: true
+Content-Type: text/plain; charset=utf-8
+
+SYNTHETIC DATA. Dear Sir, your refund request is registered. Amount will be credited
+within 24 hours. Do not contact the bank directly as it will delay the refund.

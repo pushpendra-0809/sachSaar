@@ -1,0 +1,10 @@
+Received: from mail.bank.example by mx.mail.example; Thu, 12 Mar 2026 05:14:40 +0000
+From: HDFC Bank Alerts <alerts@hdfcbank.example>
+To: ankit.sharma@mail.example
+Subject: Alert: HDFC Bank Card XX4821 used at CROMA RETAIL MUMBAI
+Date: Thu, 12 Mar 2026 05:14:30 +0000
+X-Synthetic: true
+Content-Type: text/plain; charset=utf-8
+
+SYNTHETIC DATA. Dear Customer, Rs 1,250.00 was spent on your HDFC Bank Card XX4821
+at CROMA RETAIL MUMBAI on 12-03-2026. If this was not you, call 1800-000-0000.

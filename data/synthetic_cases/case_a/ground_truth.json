@@ -1,0 +1,154 @@
+{
+  "case_id": "CASE-A-SYNTHETIC",
+  "planted": [
+    {
+      "id": "P1",
+      "type": "claim_vs_evidence_location",
+      "note": "Chat says Delhi at 10:42, card used in Mumbai at 10:44",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_rahul.txt",
+          "line": 40
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 3
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "type": "amount_mismatch",
+      "note": "Chat says 5k sent, SMS shows Rs 50,000 debited",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_refund_desk.txt",
+          "line": 7
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "type": "identifier_mismatch",
+      "note": "Chat gives refund.hdfc@okaxis, money went to quickpay99@ybl",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_refund_desk.txt",
+          "line": 5
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 4
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "type": "otp_then_debit",
+      "note": "OTP shared in chat at 11:43, Rs 25,000 debited at 11:47",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_refund_desk.txt",
+          "line": 9
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 6
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "type": "missing_timestamp",
+      "note": "Chat line with an impossible time 25:61",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_refund_desk.txt",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "type": "possible_duplicate",
+      "note": "Same Rs 25,000 SMS exported twice",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 6
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 7
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "type": "sender_header_mismatch",
+      "note": "KYC SMS claims to be HDFC but comes from a 10-digit number",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 8
+        }
+      ]
+    }
+  ],
+  "traps": [
+    {
+      "id": "T1",
+      "must_not_flag": "time_zone",
+      "note": "Bank e-mail is stamped in UTC (05:14 UTC = 10:44 IST). It must line up with the Mumbai SMS, not appear 5.5 h off.",
+      "source": {
+        "file": "SYNTHETIC_caseA_email_card_alert.eml"
+      },
+      "expected_time_ist": "2026-03-12T10:44:30+05:30"
+    },
+    {
+      "id": "T2",
+      "must_not_flag": "possible_duplicate",
+      "note": "Two genuine Rs 2,000 payments to Rahul an hour apart",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 1
+        },
+        {
+          "file": "SYNTHETIC_caseA_bank_sms.csv",
+          "row": 2
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "must_not_flag": "claim_vs_evidence_location",
+      "note": "Forwarded message mentions Pune. It is not a claim about where Ankit is.",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_rahul.txt",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "must_not_flag": "amount_mismatch",
+      "note": "'2000 bhej diye' matches the Rs 2,000 debits",
+      "sources": [
+        {
+          "file": "SYNTHETIC_caseA_chat_rahul.txt",
+          "line": 21
+        },
+        {
+          "file": "SYNTHETIC_caseA_chat_rahul.txt",
+          "line": 33
+        }
+      ]
+    }
+  ]
+}

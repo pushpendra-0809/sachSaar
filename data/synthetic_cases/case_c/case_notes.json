@@ -1,0 +1,48 @@
+{
+  "case_id": "CASE-C-SYNTHETIC",
+  "title": "Noisy OLX fraud, built to show failures (synthetic)",
+  "account_holder": "Farhan Ali",
+  "account_last4": "3301",
+  "known_bank_sender_headers": [
+    "AX-ICICIB",
+    "VM-ICICIB",
+    "JD-ICICIB"
+  ],
+  "bank_keywords": [
+    "icici",
+    "bank",
+    "a/c",
+    "kyc"
+  ],
+  "contacts": {
+    "OLX Buyer": "+919111122233"
+  },
+  "sources": {
+    "SYNTHETIC_caseC_chat_zoya_US_format.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseC_chat_olx.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseC_sms_backup.csv": {
+      "kind": "sms",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseC_call_log_UTC.csv": {
+      "kind": "call_log",
+      "timezone": "UTC"
+    },
+    "SYNTHETIC_caseC_call_noisy.wav": {
+      "kind": "audio",
+      "timezone": "UTC",
+      "recording_start": "12-03-2026 06:25:00",
+      "speakers": [
+        "OLX Buyer",
+        "Farhan Ali"
+      ]
+    }
+  },
+  "synthetic": true
+}

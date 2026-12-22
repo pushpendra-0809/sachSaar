@@ -1,0 +1,61 @@
+{
+  "case_id": "CASE-B-SYNTHETIC",
+  "title": "Impersonation call / digital arrest (synthetic)",
+  "account_holder": "Meena Gupta",
+  "account_last4": "7710",
+  "known_bank_sender_headers": [
+    "AX-SBIINB",
+    "VM-SBIINB",
+    "JD-SBIINB"
+  ],
+  "bank_keywords": [
+    "sbi",
+    "bank",
+    "a/c",
+    "kyc"
+  ],
+  "contacts": {
+    "Insp Rathore": "+919000011122"
+  },
+  "sources": {
+    "SYNTHETIC_caseB_chat_caller.txt": {
+      "kind": "chat",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseB_bank_sms.csv": {
+      "kind": "sms",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseB_email_warrant.eml": {
+      "kind": "email",
+      "timezone": "from header"
+    },
+    "SYNTHETIC_caseB_call_log.csv": {
+      "kind": "call_log",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseB_file_metadata.csv": {
+      "kind": "file_meta",
+      "timezone": "Asia/Kolkata"
+    },
+    "SYNTHETIC_caseB_call1.wav": {
+      "kind": "audio",
+      "timezone": "Asia/Kolkata",
+      "recording_start": "18-03-2026 10:15:05",
+      "speakers": [
+        "Insp Rathore",
+        "Meena Gupta"
+      ]
+    },
+    "SYNTHETIC_caseB_call2.wav": {
+      "kind": "audio",
+      "timezone": "Asia/Kolkata",
+      "recording_start": "18-03-2026 10:40:30",
+      "speakers": [
+        "Insp Rathore",
+        "Meena Gupta"
+      ]
+    }
+  },
+  "synthetic": true
+}

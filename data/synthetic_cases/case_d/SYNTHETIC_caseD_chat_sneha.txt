@@ -1,0 +1,13 @@
+SYNTHETIC DATA for SachSaar Case D. All people, numbers and IDs are fictional.
+[21/03/2026, 10:17:46] Sneha: ok done
+[21/03/2026, 10:22:44] Kavita Nair: 👍
+[21/03/2026, 10:25:31] Sneha: haan wahi
+[21/03/2026, 10:29:39] Kavita Nair: haan sahi hai
+[21/03/2026, 10:31:57] Sneha: <Media omitted>
+[21/03/2026, 10:48:24] Sneha: call kar
+[21/03/2026, 10:51:09] Sneha: sun
+[21/03/2026, 11:16:54] Kavita Nair: theek hai
+[21/03/2026, 14:10:36] Kavita Nair: मैं बेंगलुरु ऑफिस में हूँ अभी, shaam ko call karti hoon
+[21/03/2026, 14:12:21] Sneha: ok didi
+[21/03/2026, 16:00:05] Kavita Nair: Hyderabad mein nahi hoon yaar, Bengaluru mein hoon
+[21/03/2026, 16:03:45] Sneha: acha sahi hai, coffee pe milte

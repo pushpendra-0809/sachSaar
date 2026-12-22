@@ -1,0 +1,15 @@
+SYNTHETIC DATA for SachSaar Case B. All people, numbers and IDs are fictional.
+18/03/26, 9:50 am - Insp Rathore: Madam main Delhi Police HQ se. 10 baje call karunga, phone uthana
+18/03/26, 9:52 am - Meena Gupta: ji kaun?
+18/03/26, 10:12 am - Insp Rathore: <Media omitted>
+18/03/26, 10:13 am - Insp Rathore: ye mera ID card hai. Delhi Police Cyber Cell
+18/03/26, 10:38 am - Meena Gupta: sir 15,000 bhej diye
+18/03/26, 10:39 am - Insp Rathore: ok madam call pe raho
+18/03/26, 12:30 pm - Meena Gupta: sir mera account freeze to nahi hoga na?
+18/03/26, 12:41 pm - Insp Rathore: verification ke baad sab normal
+18/03/26, 10:05 pm - Meena Gupta: main so rahi hoon ab, kal baat karte
+18/03/26, 11:50 pm - Insp Rathore: madam jaldi baaki 50,000 bhejo warna arrest
+19/03/26, 2:10 am - Insp Rathore: madam reply karo, warrant nikal jayega
+19/03/26, 9:30 am - Meena Gupta: sir mera paisa kab wapas aayega?
+19/03/26, 9:45 am - Insp Rathore: madam maine aapko sirf ek baar 3 baje call kiya tha, baaki kuch nahi pata
+19/03/26, 9:47 am - Insp Rathore: aur raat ko maine koi message nahi bheja, main so raha tha

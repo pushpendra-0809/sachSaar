@@ -112,6 +112,61 @@ Mandatory project rules:
 5. All AI-generated findings require human review.
 6. Never fabricate metrics or test results.
 
+## Timeline, flags and review screen
+
+Owner: Himanshu. Code: `modules/timeline/`, `modules/flags/`, `ui/`. It merges a case's records into one timeline and
+flags records that disagree. A flag is a question for a reviewer; it never says who is right.
+
+### Run it
+
+Python 3.11 or newer.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py                                         # review screen
+python -m modules.flags.run data/synthetic_cases/case_a --out data/processed/case_a   # timeline.json + flags.json
+python -m modules.flags.evaluate                             # correct, false alarms, missed
+python -m modules.timeline.validate_events events.json       # check an events.json before running it
+python -m pytest -q
+```
+
+### Measured results
+
+> Our results: 21 correct flags, 0 false alarms, 4 missed.
+
+Measured by `python -m modules.flags.evaluate` on the four SYNTHETIC cases in `data/synthetic_cases/`, with 25
+planted conflicts: precision 1.00 (21/21), recall 0.84 (21/25), 0 of 11 traps wrongly flagged. The same team made
+the rules and the cases, so this is not a blind test and not a general accuracy claim. Each miss and its cause:
+`docs/evaluation.md`. The LLM check is off for this result; its accuracy has not been measured.
+
+### Limitations
+
+- Statements are found by patterns for English, Hindi and Hinglish; unusual wording is missed. Cities come from
+  the list in `modules/flags/places.py`.
+- The amount rule compares with the nearest debit, which may be another purchase.
+- Dates are read day first unless the case notes say `"date_order": "MDY"`; a wrong order is noticed only when at
+  least three sources have dates (case C shows this).
+- Recordings need a saved transcript in `data/synthetic_cases/transcripts/`; this code does not transcribe.
+- Himani's `events.json` (schema 1.0) is accepted, but it has no file name, line or row, original time text,
+  sender, amount or UPI ID, and covers transcripts only, so most rules have nothing to compare until it does.
+  The fields needed are in `docs/EVENT_FORMAT.md`.
+- Confidence is a fixed points table, not a probability (`docs/SCORING.md`).
+- The review screen stores decisions in `data/processed/decisions/` on this computer only.
+
+### Docs
+
+`docs/EVENT_FORMAT.md` (events the engine needs), `docs/FLAG_FORMAT.md` (what it writes),
+`docs/SCORING.md` (how confidence is scored), `docs/evaluation.md` (latest measured result).
+
+### Reused code
+
+The reading, time, merge and rule logic comes from the team's earlier SachSaar prototype (started 17 December
+2026), as are the four synthetic cases. Written on 22 December 2026: the flag format,
+the confidence score, the LLM check, reading the team's `events.json` format, the evaluation script, the events
+checker, the flags schema and the review screen. The earlier prototype's dashboard, database, PDF report and
+speech-to-text are not included here.
+
 ## Project Status
 
 Prototype under development. Official shared repository structure established; module implementations, finalized JSON schemas, and UI integration are pending.

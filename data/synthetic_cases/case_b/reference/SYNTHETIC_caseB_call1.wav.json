@@ -1,0 +1,55 @@
+{
+  "audio_file": "SYNTHETIC_caseB_call1.wav",
+  "kind": "reference_transcript",
+  "note": "SYNTHETIC. Hand-written reference for Case B; used for WER and as a fallback when no ASR has run.",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 6.0,
+      "speaker": "Insp Rathore",
+      "text": "Namaste, main Inspector Rathore bol raha hoon, Delhi Police cyber cell se."
+    },
+    {
+      "start": 6.5,
+      "end": 8.01,
+      "speaker": "Meena Gupta",
+      "text": "Ji, boliye."
+    },
+    {
+      "start": 8.51,
+      "end": 14.76,
+      "speaker": "Insp Rathore",
+      "text": "Aapke Aadhaar se ek parcel Mumbai mein pakda gaya hai, usme drugs mile hain."
+    },
+    {
+      "start": 15.26,
+      "end": 18.42,
+      "speaker": "Meena Gupta",
+      "text": "Kya? Maine koi parcel nahi bheja."
+    },
+    {
+      "start": 18.92,
+      "end": 23.7,
+      "speaker": "Insp Rathore",
+      "text": "Aapko digital arrest kiya ja raha hai. Call mat kaatna."
+    },
+    {
+      "start": 24.2,
+      "end": 31.11,
+      "speaker": "Insp Rathore",
+      "text": "Verification ke liye ek lakh pachaas hazaar safe account mein transfer karna hoga."
+    },
+    {
+      "start": 31.61,
+      "end": 38.85,
+      "speaker": "Insp Rathore",
+      "text": "UPI ID hai rbi.safe@okicici. Note kar lijiye."
+    },
+    {
+      "start": 39.35,
+      "end": 42.42,
+      "speaker": "Meena Gupta",
+      "text": "Theek hai sir, main abhi karti hoon."
+    }
+  ]
+}

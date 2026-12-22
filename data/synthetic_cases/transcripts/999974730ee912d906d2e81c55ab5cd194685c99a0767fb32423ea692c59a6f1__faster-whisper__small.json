@@ -1,0 +1,93 @@
+{
+  "audio_file": "SYNTHETIC_caseB_call1.wav",
+  "audio_sha256": "999974730ee912d906d2e81c55ab5cd194685c99a0767fb32423ea692c59a6f1",
+  "kind": "asr",
+  "engine": "faster-whisper",
+  "model": "small",
+  "language_detected": "en",
+  "seconds_taken": 8.1,
+  "audio_seconds": 42.9,
+  "cached": false,
+  "segments": [
+    {
+      "index": 1,
+      "start": 0.0,
+      "end": 6.0,
+      "text": "Namaste. Main Inspector Rathor Bow Rafa Hoon, Valley Police Cyber Cell C.",
+      "speaker": null,
+      "avg_logprob": -0.583,
+      "no_speech_prob": 0.828,
+      "compression_ratio": 1.36
+    },
+    {
+      "index": 2,
+      "start": 6.0,
+      "end": 8.0,
+      "text": "Jai Balai.",
+      "speaker": null,
+      "avg_logprob": -0.583,
+      "no_speech_prob": 0.828,
+      "compression_ratio": 1.36
+    },
+    {
+      "index": 3,
+      "start": 8.0,
+      "end": 15.0,
+      "text": "Aapkadhar Siak Parcel Mumbai Main Pacta Gaya Hai, Usmi Drugs Mile Hain.",
+      "speaker": null,
+      "avg_logprob": -0.583,
+      "no_speech_prob": 0.828,
+      "compression_ratio": 1.36
+    },
+    {
+      "index": 4,
+      "start": 15.0,
+      "end": 19.0,
+      "text": "Kaya Main Koi Parcel Hai Banja.",
+      "speaker": null,
+      "avg_logprob": -0.583,
+      "no_speech_prob": 0.828,
+      "compression_ratio": 1.36
+    },
+    {
+      "index": 5,
+      "start": 19.0,
+      "end": 24.0,
+      "text": "Aapko Digital Arrest Kiyar Rafa Hai, Kal Mat Katna.",
+      "speaker": null,
+      "avg_logprob": -0.583,
+      "no_speech_prob": 0.828,
+      "compression_ratio": 1.36
+    },
+    {
+      "index": 6,
+      "start": 24.0,
+      "end": 31.0,
+      "text": "Verification Key Lidi, Ek Lak Pachaz Hazar, Safe Account Main Transfer Karnatoga.",
+      "speaker": null,
+      "avg_logprob": -0.441,
+      "no_speech_prob": 0.323,
+      "compression_ratio": 1.26
+    },
+    {
+      "index": 7,
+      "start": 31.0,
+      "end": 39.0,
+      "text": "UPID Hai, RBI Dot Safe, At The Rate, OKI SISI, Note Car Lidi.",
+      "speaker": null,
+      "avg_logprob": -0.441,
+      "no_speech_prob": 0.323,
+      "compression_ratio": 1.26
+    },
+    {
+      "index": 8,
+      "start": 39.0,
+      "end": 42.91,
+      "text": "Safe High Sir, Main Up High Cardi Hoon.",
+      "speaker": null,
+      "avg_logprob": -0.441,
+      "no_speech_prob": 0.323,
+      "compression_ratio": 1.26
+    }
+  ]
+}
