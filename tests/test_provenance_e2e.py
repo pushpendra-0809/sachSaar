@@ -236,10 +236,8 @@ class TestProvenanceE2E(unittest.TestCase):
         restored = UISourceRef.model_validate(ref.model_dump())
         self.assertEqual(restored.segment, "SEG_001")
 
-    @unittest.expectedFailure
-    def test_ui_source_ref_round_trips_transcript_id_gap(self) -> None:
+    def test_ui_source_ref_round_trips_transcript_id(self) -> None:
         # Owner: Priyanshi (ui/contracts/schemas.py)
-        # UI SourceRef does not currently define transcript_id.
         ref = UISourceRef(
             evidence_id="EV-E2E-001",
             file="synthetic_e2e_call.wav",
