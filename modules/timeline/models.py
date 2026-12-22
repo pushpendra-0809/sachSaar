@@ -18,6 +18,7 @@ class SourceRef(BaseModel):
     audio_start: Optional[float] = Field(default=None, ge=0)
     audio_end: Optional[float] = Field(default=None, ge=0)
     segment: Optional[str] = None  # a transcript segment name, for events that arrive without a line or row
+    transcript_id: Optional[str] = None  # optional for non-audio evidence; never fabricated
     char_span: Optional[tuple[int, int]] = None
 
     @model_validator(mode="after")
