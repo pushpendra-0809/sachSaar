@@ -1,4 +1,4 @@
-"""SachSaar: run with `streamlit run app.py`. The screens are in ui/, the engine in modules/."""
-from ui.review import main
+"""SachSaar: run with `streamlit run app.py`. Screens are in ui/, the engine in modules/."""
+from ui.main import main
 
 main()

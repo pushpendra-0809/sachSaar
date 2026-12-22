@@ -10,6 +10,13 @@ pydantic
 rapidfuzz>=3.9
 tzdata; sys_platform == "win32"
 
+# App screens (dashboard, investigation, review, PDF report)
+plotly>=5.22
+sqlalchemy>=2.0
+fpdf2>=2.8
+uharfbuzz>=0.39     # correct Devanagari shaping in the PDF (optional; the report works without it)
+av>=11,<17          # faster-whisper 1.2.1 fails on av 19+
+
 # Tests
 pytest>=8
 jsonschema>=4.20

@@ -1,0 +1,92 @@
+"""Source viewer page: open any event's original by ID or search, or browse a stored file."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import streamlit as st
+
+from ui.db import repo
+from ui.ingestion import store
+from ui.ingestion.common import read_text
+from ui.review.decisions import review_states
+from ui.screens.components import (KIND_NAMES, STATUS, empty, esc, finding_name, info, page_header, show, source_viewer)
+from ui.screens.state import choice, go, remember, require_case
+
+CONTEXT = {"Nearby": 6, "Wider": 20, "Whole file": 100_000}
+
+
+def render() -> None:
+    case = require_case("Source viewer")
+    page_header("Source viewer", case)
+    events = repo.load_events(case.case_id)
+    tab_event, tab_file = st.tabs(["Find a record", "Stored originals"])
+    with tab_event:
+        if events:
+            _find(case.case_id, events)
+        else:
+            empty("No events yet", "Process the case on the Evidence page. Stored files are in the next tab.")
+    with tab_file:
+        _browse(case.case_id)
+
+
+def _find(case_id: str, events) -> None:
+    """Split screen: find and step through records on the left, the stored original on the right."""
+    nav, view = st.columns([4, 7], gap="large")
+    with nav, st.container(key="sv_nav"):
+        query = st.text_input("Find an event by ID, text or sender", key="sv_query", placeholder="For example: otp, 5k, Mumbai")
+        ctx = st.segmented_control("Show around it", list(CONTEXT), default="Nearby", key="sv_context") or "Nearby"
+        hits = [e for e in events if not query or query.lower() in f"{e.event_id} {e.text} {e.sender}".lower()][:200]
+        if not hits:
+            empty("No event matches", "Search looks at the event ID, the text and the sender.")
+            return
+        labels = {e.event_id: f"{e.event_id} · {e.source.label()} · {e.text[:60]}" for e in hits}
+        opts = list(labels)
+        cur = st.session_state.get("event_id")
+        eid = st.selectbox("Event", opts, **choice("pick_event", opts, cur, remember("event_id")), format_func=lambda k: labels.get(k, k))
+        st.session_state["event_id"] = eid
+        i = opts.index(eid)
+        with st.container(horizontal=True, vertical_alignment="center"):
+            if st.button("Previous", disabled=i == 0):
+                st.session_state["event_id"] = opts[i - 1]
+                st.rerun()
+            if st.button("Next", disabled=i == len(opts) - 1):
+                st.session_state["event_id"] = opts[i + 1]
+                st.rerun()
+            info(f"Match {i + 1} of {len(opts)}" if query else f"Event {i + 1} of {len(opts)}, in time order")
+        _linked(case_id, eid)
+    event = next(e for e in hits if e.event_id == eid)
+    with view:
+        source_viewer(case_id, event, key=f"sv_{eid}", events=events, context=CONTEXT[ctx])
+
+
+def _linked(case_id: str, eid: str) -> None:
+    flags = [f for f in repo.load_flags(case_id) if eid in f.event_ids]
+    states = review_states(case_id, flags)
+    for f in flags:
+        st_ = states[f.flag_key]
+        show(f"<div class='ss-interp' style='grid-template-columns:1fr'><div><div class='ss-layer interp'>Used in "
+             f"{esc(f.flag_id)}, {esc(finding_name(f))} <i>({esc(STATUS[st_.status])})</i></div>"
+             f"<p>{esc(st_.edited_reason or f.reason.inferred)}</p></div></div>")
+        if st.button(f"Open {f.flag_id}", key=f"open_{f.flag_key}"):
+            st.session_state["flag_key"] = f.flag_key
+            go("Investigation")
+
+
+def _browse(case_id: str) -> None:
+    evidence = repo.list_evidence(case_id)
+    if not evidence:
+        empty("No stored files", "Add evidence on the Evidence page.")
+        return
+    names = {e.evidence_id: f"{e.evidence_id} · {e.original_filename}" for e in evidence}
+    pick = st.selectbox("File", list(names), format_func=names.get)
+    ev = next(e for e in evidence if e.evidence_id == pick)
+    path = Path(ev.stored_path)
+    ok = store.verify(path, ev.sha256)
+    (st.success if ok else st.error)(f"SHA-256 {ev.sha256} " + ("matches the upload, checked now." if ok else "DOES NOT MATCH."))
+    if not ok:
+        return
+    info(f"{KIND_NAMES.get(ev.source_meta.get('kind', ''), 'Case notes')}, {ev.size_bytes:,} bytes, shown exactly as stored.")
+    if ev.detected_type in ("wav", "mp3"):
+        st.audio(path.read_bytes(), format="audio/wav" if ev.detected_type == "wav" else "audio/mpeg")
+    else:
+        st.code(read_text(path), language=None, line_numbers=True)
