@@ -14,6 +14,7 @@ from __future__ import annotations
 import errno
 import json
 import os
+import re
 import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -23,6 +24,7 @@ from uuid import uuid4
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_METADATA_DIR = Path("data/metadata")
+EVIDENCE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}\Z")
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,23 @@ class EvidenceMetadata:
     def to_dict(self) -> dict[str, Any]:
         """Serialize metadata to a JSON-compatible dictionary."""
         return asdict(self)
+
+
+def validate_evidence_id(evidence_id: str) -> str:
+    """Validate a caller-supplied or generated ``evidence_id``.
+
+    Allowed characters are ASCII letters (A-Z, a-z), digits (0-9),
+    underscores (``_``), and hyphens (``-``), with length between 1 and 64
+    characters. Raises ``ValueError`` for invalid inputs.
+    """
+    if not isinstance(evidence_id, str):
+        raise ValueError("evidence_id must be a string.")
+    if not EVIDENCE_ID_PATTERN.fullmatch(evidence_id):
+        raise ValueError(
+            "Invalid evidence_id: must be 1-64 characters containing only "
+            "letters (A-Z, a-z), digits (0-9), underscores (_), and hyphens (-)."
+        )
+    return evidence_id
 
 
 def generate_evidence_id() -> str:
@@ -85,8 +104,14 @@ def build_evidence_metadata(
     timestamp = ingestion_timestamp or datetime.now(timezone.utc).isoformat()
     canonical_path = to_canonical_storage_path(storage_path, repo_root=repo_root)
 
+    resolved_id = (
+        validate_evidence_id(evidence_id)
+        if evidence_id is not None
+        else generate_evidence_id()
+    )
+
     return EvidenceMetadata(
-        evidence_id=evidence_id or generate_evidence_id(),
+        evidence_id=resolved_id,
         original_filename=original_filename,
         file_type=file_type,
         file_size_bytes=file_size_bytes,
@@ -100,8 +125,23 @@ def metadata_path_for_id(
     evidence_id: str,
     metadata_dir: str | Path = DEFAULT_METADATA_DIR,
 ) -> Path:
-    """Return the canonical JSON metadata file path for ``evidence_id``."""
-    return Path(metadata_dir) / f"{evidence_id}.json"
+    """Return the canonical JSON metadata file path for ``evidence_id``.
+
+    Validates ``evidence_id`` before constructing the path and verifies the
+    resolved path remains inside ``metadata_dir``.
+    """
+    validated_id = validate_evidence_id(evidence_id)
+    base_dir = Path(metadata_dir)
+    candidate = base_dir / f"{validated_id}.json"
+
+    try:
+        candidate.resolve().relative_to(base_dir.resolve())
+    except ValueError as exc:
+        raise ValueError(
+            f"Metadata path for evidence_id '{validated_id}' escapes metadata_dir '{base_dir}'."
+        ) from exc
+
+    return candidate
 
 
 def _write_from_temp_exclusive(tmp_path: Path, destination: Path) -> None:

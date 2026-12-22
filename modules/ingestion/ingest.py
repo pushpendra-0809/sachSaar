@@ -18,6 +18,7 @@ from .metadata import (
     EvidenceMetadata,
     build_evidence_metadata,
     metadata_path_for_id,
+    validate_evidence_id,
     write_metadata_json,
 )
 from .validators import DEFAULT_ALLOWED_EXTENSIONS, validate_evidence_file
@@ -94,6 +95,9 @@ def ingest_evidence(
     before returning. If verification or metadata persistence fails, the newly
     copied file is removed so no unindexed or corrupted artifact remains.
     """
+    if evidence_id is not None:
+        evidence_id = validate_evidence_id(evidence_id)
+
     source = validate_evidence_file(source_path, allowed_extensions=allowed_extensions)
 
     originals_path = Path(originals_dir)

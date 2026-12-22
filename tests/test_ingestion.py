@@ -19,11 +19,13 @@ from modules.ingestion import (
     IngestionError,
     IngestionValidationError,
     compute_sha256,
+    generate_evidence_id,
     ingest_evidence,
     load_evidence_metadata,
     metadata_path_for_id,
     to_canonical_storage_path,
     validate_evidence_file,
+    validate_evidence_id,
     verify_sha256,
     write_metadata_json,
 )
@@ -114,6 +116,71 @@ class TestValidators(unittest.TestCase):
             ):
                 with self.assertRaises(IngestionValidationError):
                     validate_evidence_file(sample)
+
+
+class TestEvidenceIdValidation(unittest.TestCase):
+    def test_valid_generated_id(self) -> None:
+        generated = generate_evidence_id()
+        self.assertRegex(generated, r"^EV-[0-9A-F]{12}$")
+        self.assertEqual(validate_evidence_id(generated), generated)
+
+    def test_valid_caller_supplied_id(self) -> None:
+        for candidate in ("CASE_01-item2", "a", "A" * 64):
+            with self.subTest(evidence_id=candidate):
+                self.assertEqual(validate_evidence_id(candidate), candidate)
+
+    def test_invalid_ids_rejected(self) -> None:
+        invalid_ids = [
+            "",
+            "   ",
+            "..",
+            "../secret",
+            "..\\secret",
+            "/etc/passwd",
+            "C:\\temp\\id",
+            "a/b",
+            "a\\b",
+            "id.json",
+            "id@1",
+            "id space",
+            "id\n",
+            "X" * 65,
+        ]
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            meta_dir = Path(tmp_dir) / "metadata"
+            meta_dir.mkdir()
+            for candidate in invalid_ids:
+                with self.subTest(evidence_id=candidate):
+                    with self.assertRaises(ValueError):
+                        validate_evidence_id(candidate)
+                    with self.assertRaises(ValueError):
+                        metadata_path_for_id(candidate, metadata_dir=meta_dir)
+                    with self.assertRaises(ValueError):
+                        load_evidence_metadata(candidate, metadata_dir=meta_dir)
+
+    def test_invalid_id_rejected_before_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            base = Path(tmp_dir)
+            source = base / "statement.txt"
+            source.write_bytes(b"evidence bytes")
+            originals_dir = base / "data" / "originals"
+            processed_dir = base / "data" / "processed"
+            metadata_dir = base / "data" / "metadata"
+
+            for bad_id in ("", "../escape", "bad/id", "bad.id"):
+                with self.subTest(evidence_id=bad_id):
+                    with self.assertRaises(ValueError):
+                        ingest_evidence(
+                            source,
+                            originals_dir=originals_dir,
+                            processed_dir=processed_dir,
+                            metadata_dir=metadata_dir,
+                            evidence_id=bad_id,
+                            repo_root=base,
+                        )
+
+            self.assertFalse(originals_dir.exists())
+            self.assertFalse(metadata_dir.exists())
 
 
 class TestMetadataAndPaths(unittest.TestCase):

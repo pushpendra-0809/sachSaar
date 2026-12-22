@@ -21,6 +21,7 @@ from .metadata import (
     load_evidence_metadata,
     metadata_path_for_id,
     to_canonical_storage_path,
+    validate_evidence_id,
     write_metadata_json,
 )
 from .validators import (
@@ -49,6 +50,7 @@ __all__ = [
     "metadata_path_for_id",
     "to_canonical_storage_path",
     "validate_evidence_file",
+    "validate_evidence_id",
     "verify_sha256",
     "write_metadata_json",
 ]
