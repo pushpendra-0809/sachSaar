@@ -638,6 +638,41 @@ body .ss-path { display: block; font-family: var(--mono); font-size: .72rem; col
   border-radius: var(--r);
 }
 
+/* ---------- SachSaar's own touches: few, quiet, and each one about the evidence.
+   All motion runs once, is under 0.8s, and is switched off by the reduced-motion rule at the end. */
+/* the page settles in once, top items first */
+[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > * { animation: ss-rise 360ms var(--ease) both; }
+[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > *:nth-child(2) { animation-delay: 40ms; }
+[data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > *:nth-child(n+3) { animation-delay: 80ms; }
+@keyframes ss-rise { from { opacity: 0; translate: 0 6px; } }
+/* our mark: the ≠ between two records lands with a short settle */
+.ss-versus i::before, .ss-gap::before { animation: ss-neq 520ms var(--ease) 160ms both; }
+@keyframes ss-neq { from { opacity: 0; scale: .6; } 60% { opacity: 1; scale: 1.08; } to { scale: 1; } }
+/* cited words look marked by a highlighter pen: slanted ends, swept left to right once */
+.ss-src u, .ss-table u { border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  background: linear-gradient(100deg, transparent .15em, var(--mark) .35em, var(--mark) calc(100% - .35em), transparent calc(100% - .15em)) no-repeat 0 60% / 100% 82%;
+  animation: ss-mark 650ms var(--ease) 240ms both; }
+@keyframes ss-mark { from { background-size: 0 82%; } }
+/* the cited line carries an accent edge, a reviewed note a green one */
+.ss-src .hit { box-shadow: inset 3px 0 0 var(--accent); }
+.ss-human { box-shadow: inset 3px 0 0 var(--green); }
+/* row disclosure: the chevron leans toward where it goes */
+:is([class*="st-key-crow_"], [class*="st-key-rcrow_"], [class*="st-key-mrow_"]) [data-testid^="stBaseButton"] p::after { content: "›"; display: inline-block; margin-left: .3em;
+  transition: translate var(--fast) var(--ease), color var(--fast) var(--ease); }
+:is([class*="st-key-crow_"], [class*="st-key-rcrow_"], [class*="st-key-mrow_"]):hover [data-testid^="stBaseButton"] p::after { translate: 3px 0; color: var(--accent-text); }
+/* buttons give a little under the finger */
+[data-testid^="stBaseButton"] { transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), scale var(--fast) var(--ease); }
+[data-testid^="stBaseButton"]:active:not(:disabled) { scale: .97; }
+/* timeline: day links glide, the day you land on says so, an opened event unfolds */
+html, [data-testid="stMain"] { scroll-behavior: smooth; }
+.ss-tl-day:target h4 { color: var(--accent-text); animation: ss-land 900ms var(--ease) both; }
+@keyframes ss-land { from { translate: 6px 0; } }
+.ss-tl .ev[open] .more { animation: ss-unfold 220ms var(--ease) both; }
+@keyframes ss-unfold { from { opacity: 0; translate: 0 -4px; } }
+.ss-tl .ev summary { transition: background-color var(--fast) var(--ease); }
+/* long panels scroll with quiet, thin bars */
+:is(.ss-act.tall, .ss-wrap, .ss-src) { scrollbar-width: thin; scrollbar-color: var(--fill) transparent; }
+
 @media (max-width: 1100px) {
   .ss-face, .ss-interp { grid-template-columns: 1fr; gap: .8rem; }
   :is(.ss-face, .ss-interp) > div:is(:first-child, :nth-child(2)) { grid-column: 1; }
@@ -658,4 +693,4 @@ body .ss-path { display: block; font-family: var(--mono); font-size: .72rem; col
   .ss-tl .mks { grid-column: 1 / -1; }
   .ss-fact { font-size: 1.85rem; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } html, [data-testid="stMain"] { scroll-behavior: auto; } }
