@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from ui.demo import is_demo
 from ui.config import get_settings
 from ui.contracts.schemas import SourceMeta
 from ui.db import repo
@@ -33,6 +34,9 @@ def render() -> None:
 
 
 def _add(case) -> None:
+    if is_demo():
+        st.info("Uploads are turned off in the public demo. It holds synthetic cases only.")
+        return
     files = st.file_uploader(
         f"Add evidence (.txt chat, .csv SMS / call log / file metadata, .eml, .wav, .mp3) or case_notes.json. "
         f"Up to {get_settings().max_upload_mb} MB each.", accept_multiple_files=True, key=f"up_{case.case_id}")

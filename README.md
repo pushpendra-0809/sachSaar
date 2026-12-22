@@ -140,6 +140,23 @@ planted conflicts: precision 1.00 (21/21), recall 0.84 (21/25), 0 of 11 traps wr
 the rules and the cases, so this is not a blind test and not a general accuracy claim. Each miss and its cause:
 `docs/evaluation.md`. The LLM check is off for this result; its accuracy has not been measured.
 
+On 100 SYNTHETIC cases based on open scam data (`docs/data_loop_results.md`), the locked final test set (20 cases,
+run once) gave 27 of 29 planted conflicts found, 0 false alarms, 13 of 13 traps passed (precision 1.00, recall 0.93).
+The same team wrote those cases, their answer keys and the rules, so this is not a blind test either.
+
+### Public demo
+
+`SACHSAAR_DEMO=1 streamlit run app.py` runs the public version: the four synthetic cases load by themselves, every
+page says "Demo with synthetic data", and uploads, new cases, deleting, status changes, live speech recognition and
+the language model are off. It switches on by itself on Streamlit Community Cloud. Live cases run only on the
+investigator's own computer, without `SACHSAAR_DEMO`. Measured locally in demo mode: peak memory 191 MB.
+
+To publish it on Streamlit Community Cloud (in the browser, by someone with access to this repository):
+1. Sign in at https://share.streamlit.io with GitHub and choose "Create app" → "Deploy a public app from GitHub".
+2. Repository `pushpendra-0809/sachSaar`, branch `main`, main file `app.py`.
+3. Under "Advanced settings", choose Python 3.12. No secrets are needed.
+4. Deploy, then open the link in a private window and check the demo banner.
+
 ### Limitations
 
 - Statements are found by patterns for English, Hindi and Hinglish; unusual wording is missed. Cities come from

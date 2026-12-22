@@ -257,6 +257,9 @@ def lane_name(file: str) -> str:
 
 def access_label(bound: str, host: str) -> tuple[str, str]:
     """(words, state). Local only if the server listens on this computer and the page was opened on it (no tunnel)."""
+    from ui.demo import is_demo
+    if is_demo():
+        return "Public demo, synthetic only", "on"
     name = host.rsplit(":", 1)[0] if not host.endswith("]") else host
     if bound not in ("localhost", "127.0.0.1", "::1"):
         return "! Open to the network", "alert"

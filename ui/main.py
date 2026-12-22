@@ -1,6 +1,8 @@
 """SachSaar Streamlit entry point.   streamlit run app/main.py"""
 from __future__ import annotations
 
+import threading
+
 import sys
 from pathlib import Path
 
@@ -9,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import streamlit as st  # noqa: E402
 from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
+from ui.demo import BANNER, is_demo
 from ui.config import get_settings  # noqa: E402
 from ui.db import repo  # noqa: E402
 from ui.db.session import check_database, database_location  # noqa: E402
@@ -53,10 +56,25 @@ def _database_unavailable(err: Exception) -> None:
                 "other program holds the file. Stored evidence files are not touched. Reload this page once it is fixed.")
 
 
+_DEMO_LOCK = threading.Lock()
+
+
+def _demo_cases() -> None:
+    """Load the bundled synthetic cases into an empty demo database, once, even with several visitors at a time."""
+    from ui.services import demo_service
+    if repo.list_cases(include_archived=True):
+        return
+    with _DEMO_LOCK, st.spinner("Loading the synthetic demo cases…"):
+        if not repo.list_cases(include_archived=True):
+            for folder in demo_service.bundled_cases():
+                demo_service.load_case(folder, "Demo")
+
+
 def main() -> None:
     # A local image: Streamlit fetches emoji and material icons for the tab from the internet.
     st.set_page_config(page_title="SachSaar", page_icon=tab_icon(), layout="wide")
     load_css()
+    demo = is_demo()
     with st.sidebar:
         show(f"<div class='ss-brand'>{LOGO}<div><div class='n'>SachSaar</div>"
              "<div class='t'>Finds records that don’t match</div></div></div>")
@@ -65,6 +83,8 @@ def main() -> None:
     except (SQLAlchemyError, OSError) as err:
         _database_unavailable(err)
         return
+    if demo:
+        _demo_cases()
     with st.sidebar:
         cases_ = repo.list_cases(include_archived=False)
         cur = current_case_id()
@@ -82,4 +102,6 @@ def main() -> None:
             st.session_state["nav"] = st.session_state.pop("_goto")
         page = st.radio("Go to", list(PAGES), key="nav", label_visibility="collapsed", width="stretch")
         _system_status()
+    if demo:
+        st.info(BANNER)
     PAGES[page]()
