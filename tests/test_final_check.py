@@ -57,6 +57,51 @@ def test_large_case_folder_can_be_chosen_instead_of_typed(empty_home, monkeypatc
     assert not at.exception and "Paste the folder path" in at.error[0].value
 
 
+def test_browse_shows_on_any_system_without_a_start_option_but_only_on_this_computer(empty_home, monkeypatch):
+    from types import SimpleNamespace as Page
+
+    from ui.screens import large_case
+
+    def shown(host, ip=None):
+        monkeypatch.setattr(large_case.st, "context", Page(headers={"Host": host}, ip_address=ip))
+        return large_case._can_browse()
+
+    monkeypatch.setattr(large_case.st, "get_option", lambda name: None)  # started with a plain "streamlit run app.py"
+    for system in ("darwin", "win32", "linux"):
+        monkeypatch.setattr(large_case.sys, "platform", system)
+        assert shown("localhost:8501") and shown("127.0.0.1:8501")
+        assert shown("127.0.0.1:8501", "::ffff:127.0.0.1")       # what a plain start reports for this computer
+        assert not shown("localhost:8501", "::ffff:192.168.1.9")
+        assert not shown("192.168.1.5:8501", "192.168.1.9")      # another computer on the network
+        assert not shown("localhost:8501", "192.168.1.9")        # the same, claiming to be this one
+        assert not shown("evidence.example.app")                 # a public link
+
+
+def test_browse_window_on_windows_and_linux_returns_the_chosen_folder(tmp_path):
+    """The real command, with a stand-in for tkinter: the path must survive Hindi letters and spaces."""
+    import os
+    import subprocess
+
+    from ui.screens import large_case
+
+    (tmp_path / "tkinter").mkdir()
+    (tmp_path / "tkinter" / "__init__.py").write_text("class Tk:\n    def withdraw(s): pass\n    def attributes(s, *a): pass\n")
+    (tmp_path / "tkinter" / "filedialog.py").write_text("def askdirectory(**k): return 'C:/Cases/\\u0938\\u092c\\u0942\\u0924 1'\n")
+    done = subprocess.run(large_case._pick_folder("win32"), capture_output=True, encoding="utf-8", env={**os.environ, "PYTHONPATH": str(tmp_path)})
+    assert done.returncode == 0 and done.stdout.strip() == "C:/Cases/\u0938\u092c\u0942\u0924 1", done.stderr
+
+
+def test_new_large_case_is_open_when_other_cases_exist(empty_home, monkeypatch):
+    from ui.screens import large_case
+
+    seen = {}
+    monkeypatch.setattr(large_case, "list_cases", lambda: ["OLD"])
+    monkeypatch.setattr(large_case.st, "expander", lambda label, expanded=False: seen.update({label: expanded}) or (_ for _ in ()).throw(KeyError))
+    with pytest.raises(KeyError):
+        large_case.render()
+    assert seen == {"Start a new large case": True}
+
+
 def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monkeypatch):
     """Case B's UPI ID comes from a transcript, which may be wrong; the list must not show it as a written record."""
     from ui.config import reset_settings_cache
