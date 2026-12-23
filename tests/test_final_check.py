@@ -1,4 +1,5 @@
 """One test per defect found in the final check of 23 Dec 2026."""
+import json
 from pathlib import Path
 
 import pytest
@@ -236,3 +237,40 @@ def test_indicconformer_listens_in_short_parts():
     parts = split_windows(np.random.default_rng(1).normal(0, .1, SAMPLE_RATE * 40).astype(np.float32))
     assert parts[0][0] == 0 and parts[-1][1] == SAMPLE_RATE * 40 and all(a[1] == b[0] for a, b in zip(parts, parts[1:]))  # nothing is left out
     assert max(e - s for s, e in parts) <= 7 * SAMPLE_RATE
+
+
+def test_word_list_suggests_listed_words_and_nothing_else():
+    from modules.transcription.word_list import read_list, suggest
+
+    words = read_list("झुमरी तिलैया, देवेंद्र चतुर्वेदी\nकूरियर\n\nकूरियर")
+    assert words == ["झुमरी तिलैया", "देवेंद्र चतुर्वेदी", "कूरियर"]
+    text, changes = suggest("वह झूमरी तिलिया से कूुरियर लाया", words)
+    assert text == "वह झुमरी तिलैया से कूरियर लाया"
+    assert changes == [("झूमरी तिलिया", "झुमरी तिलैया"), ("कूुरियर", "कूरियर")]
+    for same in ("वह झुमरी तिलैया से कूरियर लाया", "मैं कल घर पर था और कुछ नहीं हुआ", ""):  # already right, or not about these words
+        assert suggest(same, words) == (same, [])
+    assert suggest("मैं घर पर हूँ", ["है", "पर"]) == ("मैं घर पर हूँ", [])  # short words are never suggested
+
+
+def test_word_list_changes_nothing_until_a_person_uses_it(empty_home, monkeypatch):
+    from ui.screens import transcription_page as page
+
+    heard = "वह झूमरी तिलिया से बोला"
+    monkeypatch.setattr(page, "transcribe_audio", lambda *a, **k: {
+        "evidence_id": "EV-X", "audio_file": "a.wav", "audio_sha256": "0" * 64, "language_detected": "hi", "language_probability": 1.0,
+        "duration_seconds": 4.0, "model": "m", "device": "cpu", "compute_type": "int8", "beam_size": 1, "processing_time_seconds": 1.0,
+        "segments": [{"segment_id": "SEG_001", "start": 0.0, "end": 2.0, "raw_text": heard, "display_text": None, "language": None,
+                      "avg_logprob": None, "no_speech_prob": None, "review_status": "pending"}]})
+    box = lambda at: next(t for t in at.text_area if t.label.startswith("Reviewed original")).value
+    saved = lambda at: json.loads(Path(at.session_state["ml_active_transcript_path"]).read_text(encoding="utf-8"))["segments"][0]
+    use = lambda at: [b for b in at.button if b.label == "Use suggestion"]
+    at = _open("Transcription")
+    at.button(key="ml_run_transcribe").click().run()
+    assert not at.exception and not use(at)
+    next(t for t in at.text_area if t.label.startswith("Case word list")).set_value("झुमरी तिलैया").run()
+    assert not at.exception and box(at) == heard and saved(at)["display_text"] is None  # only suggested
+    use(at)[0].click().run()
+    assert not at.exception and box(at) == "वह झुमरी तिलैया से बोला" and not use(at)
+    assert saved(at)["raw_text"] == heard and saved(at)["display_text"] == "वह झुमरी तिलैया से बोला"
+    again = _open("Transcription")
+    assert next(t for t in again.text_area if t.label.startswith("Case word list")).value == "झुमरी तिलैया"  # kept for next time
