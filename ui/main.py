@@ -15,7 +15,7 @@ from ui.demo import BANNER, is_demo
 from ui.config import get_settings  # noqa: E402
 from ui.db import repo  # noqa: E402
 from ui.db.session import check_database, database_location  # noqa: E402
-from ui.screens import cases, dashboard, evidence, large_case, reports, review_center, settings_page, source_page, triage, workspace  # noqa: E402
+from ui.screens import cases, dashboard, evidence, large_case, reports, review_center, settings_page, source_page, transcription_page, triage, workspace  # noqa: E402
 from ui.screens.components import access_label, LOGO, PROCESSING, esc, load_css, page_header, show, tab_icon  # noqa: E402
 from ui.screens.state import choice, current_case_id, reviewer, set_case  # noqa: E402
 
@@ -24,6 +24,7 @@ PAGES = {
     "Cases": cases.render,
     "Evidence": evidence.render,
     "Large case": large_case.render,
+    "Transcription": transcription_page.render,
     "Triage": triage.render,
     "Investigation": workspace.render,
     "Source viewer": source_page.render,
