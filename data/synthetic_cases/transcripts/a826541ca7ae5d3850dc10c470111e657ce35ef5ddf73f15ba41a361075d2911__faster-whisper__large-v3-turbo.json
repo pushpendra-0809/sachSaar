@@ -1,0 +1,73 @@
+{
+  "audio_file": "WhatsApp Audio 2026-12-23 at 11.07.29 AM.mp3",
+  "audio_sha256": "a826541ca7ae5d3850dc10c470111e657ce35ef5ddf73f15ba41a361075d2911",
+  "kind": "asr",
+  "engine": "faster-whisper",
+  "model": "large-v3-turbo",
+  "language_detected": "hi",
+  "seconds_taken": 16.6,
+  "audio_seconds": 101.9,
+  "cached": false,
+  "segments": [
+    {
+      "index": 1,
+      "start": 0.0,
+      "end": 19.8,
+      "text": "तो कल यही बात हो रही जो पहले भी ट्रांसवर हो जकती है एप्लिकेशन लगाएंगे गाइगा ट्रांसवर होगी ट्रॉलिंग स्ट्रांग है इनकी इनकी निकालो ना इसमें किस इसाफ दी यह जो दो दी यह पैसा खाके ओ तीनों",
+      "speaker": null,
+      "avg_logprob": -0.367,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 2.3
+    },
+    {
+      "index": 2,
+      "start": 19.8,
+      "end": 34.24,
+      "text": "प्रिफायर वोसे फायर जिसमेद नपर मैं यह आूछी यह वाली राजीबादवा वामसित 15 हों दिल्ली की थी ना",
+      "speaker": null,
+      "avg_logprob": -1.644,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 2.05
+    },
+    {
+      "index": 3,
+      "start": 34.24,
+      "end": 47.4,
+      "text": "अज trench में दो विचारा बंदी था ठीक ठीक ठीक ठीक है एसके सी जी है जो थाि वैंक तु को रहार वह के्से दिंग अकते फिस सरकारी व είναι",
+      "speaker": null,
+      "avg_logprob": -1.644,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 2.05
+    },
+    {
+      "index": 4,
+      "start": 47.4,
+      "end": 58.4,
+      "text": "कर दिया पर जो है इनके आंसे समान तो रिकवरी हुआ अब कैसे करा कैसे नहीं करा उनको क्या कहते हैं डिस्चार्ज",
+      "speaker": null,
+      "avg_logprob": -0.242,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 2.28
+    },
+    {
+      "index": 5,
+      "start": 58.4,
+      "end": 88.4,
+      "text": "तो जब बात आए कि फाइल ही टांस्वर करा आलो और वियासे यह हमारा चीछा फ्रकेर नंबर वाला में के आपको जियाई नंबर के तो फिर यह भी हमारे पर ग्रावंड है को जिया जिसार रे उसके श्वरकर नंबर के आपको जो समन नहीं आया तो यह भी पॉइंट एक व",
+      "speaker": null,
+      "avg_logprob": -0.605,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 2.39
+    },
+    {
+      "index": 6,
+      "start": 88.4,
+      "end": 99.6,
+      "text": "कि मैं मंदे को ना उसकी स्याटिफाइब कॉपी निकल वा लूँगा पांसे लगेंगे निकल वालो आप ठीज है और कल में सारे कागा ढूंड लूँगा यहां पर ठीज",
+      "speaker": null,
+      "avg_logprob": -0.345,
+      "no_speech_prob": 0.0,
+      "compression_ratio": 1.95
+    }
+  ]
+}
