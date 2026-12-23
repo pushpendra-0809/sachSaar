@@ -701,6 +701,7 @@ body .ss-path { display: block; font-family: var(--mono); font-size: .72rem; col
 .ss-tl .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--label-2); font-size: .9rem; }
 .ss-tl .txt b { color: var(--label); font-weight: 600; }
 .ss-tl .ev[open] .txt { white-space: normal; }
+.ss-tl .rec { white-space: pre-wrap; }
 .ss-tl .mks { display: flex; gap: .7rem; white-space: nowrap; }
 .ss-tl .mk { font-family: var(--mono); font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 .ss-tl .mk.check { color: var(--orange); }

@@ -87,3 +87,9 @@ def test_conflicting_values_and_timeline_text_are_not_cut_on_narrow_windows():
     assert ".ss-mrow .vals { grid-column: 1 / -1; grid-row: 2; }" in beside_sidebar
     phone = css.split("@media (max-width: 760px)")[-1].split("@media")[0]
     assert ".ss-tl .txt { grid-column: 1 / -1; }" in phone
+
+
+def test_opened_timeline_record_keeps_its_line_breaks():
+    """A multi-line message or e-mail is evidence: show it as it was written."""
+    css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
+    assert ".ss-tl .rec { white-space: pre-wrap; }" in css
