@@ -102,6 +102,26 @@ def test_new_large_case_is_open_when_other_cases_exist(empty_home, monkeypatch):
     assert seen == {"Start a new large case": True}
 
 
+def test_large_case_says_which_files_it_could_not_read(empty_home, monkeypatch, tmp_path):
+    """A CSV with other columns adds nothing; the page must say so and not promise that events are on their way."""
+    from modules.ingestion import large_case as engine
+    from modules.ingestion.case_store import CaseStore
+
+    monkeypatch.setenv("SACHSAAR_LARGE_HOME", str(tmp_path / "large"))
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "interview.csv").write_text("message_id,speaker,message\n1,A,hello\n")
+    engine.create("X", folder).close()
+    store = CaseStore("X")
+    assert engine.Worker(store, None, say=lambda s: None).run() == "finished"
+    store.close()
+    at = _open("Large case")
+    said = " ".join(w.value for w in at.warning)
+    assert "interview.csv" in said and "datetime, sender, body" in said
+    page = " ".join(str(m.value) for m in at.markdown) + " ".join(str(h.proto.body) for h in at.get("html"))
+    assert "within seconds" not in page and "No dated events in this case" in page
+
+
 def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monkeypatch):
     """Case B's UPI ID comes from a transcript, which may be wrong; the list must not show it as a written record."""
     from ui.config import reset_settings_cache
