@@ -246,7 +246,8 @@ def list_audit(case_id: Optional[str] = None, limit: int = 500) -> list[AuditRow
 
 
 # ------------------------------------------------------------------ dashboard
-def dashboard_counts() -> dict:
+def dashboard_counts(only: Optional[set[str]] = None) -> dict:
+    """Totals over every case, or over the case IDs in `only`."""
     with session_scope() as s:
         cases = s.scalar(select(func.count()).select_from(CaseRow)) or 0
         active = s.scalar(select(func.count()).select_from(CaseRow).where(CaseRow.status != "archived")) or 0
@@ -255,6 +256,8 @@ def dashboard_counts() -> dict:
         events = 0
         flag_keys: list[tuple[str, str]] = []
         for (case_id,) in s.execute(select(CaseRow.case_id)).all():
+            if only is not None and case_id not in only:
+                continue
             run = s.scalar(select(ProcessingRunRow).where(ProcessingRunRow.case_id == case_id,
                                                           ProcessingRunRow.status.in_(["ok", "partial"]))
                            .order_by(ProcessingRunRow.run_id.desc()).limit(1))

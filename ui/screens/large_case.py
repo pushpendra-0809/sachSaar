@@ -13,7 +13,7 @@ import streamlit as st
 
 import modules.flags  # noqa: F401
 from modules.ingestion import large_case as lc
-from modules.ingestion.case_store import CaseStore, list_cases
+from modules.ingestion.case_store import CaseStore, home, list_cases
 from modules.ingestion.source_view import open_source
 from modules.timeline.time_normalizer import IST, ist_label
 from ui.demo import is_demo
@@ -51,8 +51,10 @@ def render() -> None:
     if not cases:
         return
     if st.session_state.get("large_pick") not in cases:
-        st.session_state["large_pick"] = st.session_state.pop("large_new", None) or cases[-1]
+        st.session_state["large_pick"] = st.session_state.pop("large_new", None) or max(cases, key=_imported)
     case_id = st.selectbox("Large case", cases, key="large_pick")
+    info("A large case is shown on this page only. For a few files, use Cases, then Create a new case: Triage, Investigation, "
+         "Source viewer, Review center and Reports then show it.")
     _progress(case_id)
     tabs = st.tabs(["Timeline", "Undated", "Findings", "Files", "Sound without text"])
     store = CaseStore(case_id)
@@ -62,6 +64,14 @@ def render() -> None:
                 part(store)
     finally:
         store.close()
+
+
+def _imported(case_id: str) -> float:
+    """When files were last added to a large case, so the page opens on the newest one."""
+    try:
+        return (home() / case_id / "metadata").stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 def _new(cases: list[str]) -> None:

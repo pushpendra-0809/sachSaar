@@ -7,12 +7,26 @@ import streamlit as st
 
 from ui.config import get_settings
 from ui.db import repo
+from ui.demo import is_demo
+from ui.services.demo_service import DEMO_CASES
 
 
 def reviewer() -> str:
     if "reviewer" not in st.session_state:
         st.session_state["reviewer"] = get_settings().default_reviewer
     return st.session_state["reviewer"]
+
+
+def is_sample(case_id: str) -> bool:
+    """One of the bundled demo cases, not a case someone made here."""
+    return case_id in DEMO_CASES.values()
+
+
+def visible_cases(include_archived: bool = True) -> list:
+    """The cases to list. Once someone has made a case of their own, the bundled demo cases show only when asked for."""
+    cases = repo.list_cases(include_archived=include_archived)
+    own = [c for c in cases if not is_sample(c.case_id)]
+    return cases if is_demo() or not own or st.session_state.get("show_samples") else own
 
 
 def current_case_id() -> Optional[str]:

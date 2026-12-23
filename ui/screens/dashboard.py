@@ -9,11 +9,11 @@ from ui.review.decisions import review_states
 from ui.screens.activity import activity_markup
 from ui.screens.components import (CASE_STATUS, PROCESSING, STATUS, badge, empty, esc, face_facts, face_off, finding_name, integrity,
                                integrity_summary, page_header, show, strip)
-from ui.screens.state import go, set_case
+from ui.screens.state import go, set_case, visible_cases
 
 
 def render() -> None:
-    cases = repo.list_cases()
+    cases = visible_cases()
     if not cases:
         page_header("Start with a case", sub="SachSaar compares the records in it and shows where they disagree.")
         _how_it_works()
@@ -21,7 +21,8 @@ def render() -> None:
         if st.button("Open Settings to load the demo cases", type="primary"):
             go("Settings")
         return
-    c = repo.dashboard_counts()
+    listed = {case.case_id for case in cases}
+    c = repo.dashboard_counts(listed)
     n = c["open_flags"]
     page_header("Dashboard", sub="Evidence records that don't match. Every finding needs a person to check it.")
     checks = {}
@@ -69,7 +70,7 @@ def render() -> None:
                     set_case(r["Case"])
                     go("Investigation")
     st.subheader("Recent activity")
-    show(activity_markup(audit.history(limit=12)))
+    show(activity_markup([a for a in audit.history(limit=200) if a["case_id"] is None or a["case_id"] in listed][:12]))
 
 
 STRENGTH = {"amount_mismatch": 0, "identifier_mismatch": 1, "claim_vs_evidence_location": 2, "time_conflict": 3, "claim_vs_activity": 4}
