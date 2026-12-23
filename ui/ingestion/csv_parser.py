@@ -1,12 +1,28 @@
-"""CSV exports: bank SMS, call logs and file metadata. One event per data row; the row
-number counts data rows from 1 (the header is not counted)."""
+"""CSV and Excel exports: bank SMS, call logs (including operator CDRs) and file metadata.
+One event per data row; the row number counts data rows from 1 (the header is not counted)."""
 from __future__ import annotations
 
 import csv
 import io
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
+from modules.ingestion.readers.cdr import (
+    CDR_DATE,
+    CDR_DIRECTIONS,
+    CDR_DURATION,
+    CDR_NUMBER,
+    CDR_TIME,
+    CDR_TYPE,
+    EXCEL_EXTENSIONS,
+    canonical_phone,
+    clean_cdr_value,
+    excel_to_csv,
+    extract_cdr_meta,
+    normalize_cdr,
+)
 from modules.timeline.time_normalizer import TABLE_FORMATS, is_epoch_ms, parse_epoch_ms, parse_local
 from ui.contracts.schemas import Event, SourceRef
 from ui.extraction.places import find_place
@@ -45,8 +61,22 @@ def table_rows(text: str) -> tuple[list[str], list[CsvRow]]:
     return header, rows
 
 
+@lru_cache(maxsize=8)
+def _table_text_cached(path_str: str, mtime_ns: int, size: int) -> str:
+    path = Path(path_str)
+    if path.suffix.lower() in EXCEL_EXTENSIONS:
+        return excel_to_csv(path.read_bytes(), path.suffix.lower())
+    return normalize_cdr(read_text(path))
+
+
+def table_text(path: Path) -> str:
+    """Return CSV text for either a CSV file or an Excel workbook (cached by path, mtime, size)."""
+    st = path.stat()
+    return _table_text_cached(str(path.resolve()), st.st_mtime_ns, st.st_size)
+
+
 def _rows(ctx: ParseContext) -> list[CsvRow]:
-    _, rows = table_rows(read_text(ctx.path))
+    _, rows = table_rows(table_text(ctx.path))
     ctx.log += [f"{ctx.display_name} row {n}: {EXTRA_COMMAS}" for n, r in enumerate(rows, start=1) if r.extra_commas]
     return rows
 
@@ -103,23 +133,30 @@ def parse_sms(ctx: ParseContext) -> list[Event]:
 
 def parse_call_log(ctx: ParseContext) -> list[Event]:
     by_number = {v: k for k, v in ctx.settings.contacts.items()}
+    by_canon = {canonical_phone(v): k for k, v in ctx.settings.contacts.items() if canonical_phone(v)}
     events = []
     for row_no, csv_row in enumerate(_rows(ctx), start=1):
         row = csv_row.values
         t = _time(ctx, row.get("datetime", ""))
-        number = row.get("number", "")
-        who = by_number.get(number, number)
-        duration = int(row.get("duration_s") or 0) if (row.get("duration_s") or "0").isdigit() else 0
-        text = f"{row.get('direction', '?')} call {number} ({who}), {duration} s"
+        number = clean_cdr_value(row.get("number", ""))
+        who = by_number.get(number) or by_canon.get(canonical_phone(number)) or number
+        dur_raw = clean_cdr_value(row.get("duration_s", ""))
+        duration = int(dur_raw or 0) if (dur_raw or "0").isdigit() else 0
+        direction = row.get("direction", "?")
+        if direction.lower().startswith("sms"):
+            text = f"{direction} {number} ({who})"
+        else:
+            text = f"{direction} call {number} ({who}), {duration} s"
         if row.get("recording"):
             text += f", recording {row['recording']}"
+        cdr_meta = extract_cdr_meta(row)
         events.append(Event(
             event_id=ctx.event_id(f"R{row_no}"), case_id=ctx.case_id,
             time_utc=t.utc, time_ist=t.ist, time_status=t.status, raw_time=row.get("datetime", ""),
             source=SourceRef(evidence_id=ctx.evidence_id, file=ctx.display_name, row=row_no),
             source_kind="call_log", type="call", sender=who, text=text, language="en",
             meta={"number": number, "direction": row.get("direction", ""), "duration_s": duration,
-                  "recording": row.get("recording", ""), **_note(csv_row)},
+                  "recording": row.get("recording", ""), **cdr_meta, **_note(csv_row)},
             needs_review=t.status != "exact" or csv_row.extra_commas,
         ))
     return events

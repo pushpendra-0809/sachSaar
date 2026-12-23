@@ -16,6 +16,8 @@ DEFAULT_ALLOWED_EXTENSIONS: frozenset[str] = frozenset(
         ".pdf",
         ".json",
         ".csv",
+        ".xlsx",
+        ".xls",
         ".png",
         ".jpg",
         ".jpeg",

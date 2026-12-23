@@ -34,12 +34,79 @@ SETTINGS = {
     "R8_asleep_but_active": {"lookback_h": 12, "night_hours_ist": "23:00-06:00"},
     "R9_call_time": {"lookback_h": 48, "tolerance_min": 60},
     "R10_file_dates": {},
+    "R11_cdr_imei_change": {},
+    "R12_cdr_imsi_change": {},
+    "R13_cdr_overlapping_calls": {"min_overlap_s": 30},
+    "R14_cdr_impossible_travel": {"min_distance_km": 50, "max_speed_kmh": 250},
+    "R15_cdr_duplicate_record": {},
 }
 HOME = re.compile(r"\b(ghar\s*(?:pe|par|mein|me)|at\s+home)\b|घर\s*(?:पे|पर|में)", re.I)
 PHONE = re.compile(r"\+?\d[\d\s-]{6,}")
 NUMBERS = re.compile(r"\d+")
+LAT_LON = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*[,/\s]\s*(-?\d+(?:\.\d+)?)\s*$")
 NIGHT = {23, 0, 1, 2, 3, 4, 5}
 SEPARATE = "These records disagree: "
+
+
+def _phone_key(raw: str) -> str:
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    if re.fullmatch(r"\d+\.0+", s):
+        s = s.split(".", 1)[0]
+    digits = re.sub(r"\D", "", s)
+    if not digits or len(digits) < len(re.sub(r"[\s+\-()]", "", s)):
+        return s.lower()
+    if len(digits) == 12 and digits.startswith("91"):
+        return digits[2:]
+    if len(digits) == 11 and digits.startswith("0"):
+        return digits[1:]
+    return digits
+
+
+def _same_phone(a: str, b: str) -> bool:
+    if not a or not b:
+        return False
+    return a.strip() == b.strip() or _phone_key(a) == _phone_key(b)
+
+
+def _parse_lat_lon(raw: str) -> Optional[tuple[float, float]]:
+    m = LAT_LON.match(str(raw or "").strip())
+    if not m:
+        return None
+    lat, lon = float(m.group(1)), float(m.group(2))
+    if (lat == 0.0 and lon == 0.0) or not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return None
+    return lat, lon
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, a)))
+
+
+def _call_groups(case: CaseView) -> dict[str, list[Event]]:
+    """Group timed call-log events by target line (or source file) in chronological order."""
+    groups: dict[str, list[Event]] = {}
+    for e in case.calls:
+        key = str(e.meta.get("target_number") or e.source.evidence_id or e.source.file)
+        groups.setdefault(key, []).append(e)
+    for evs in groups.values():
+        evs.sort(key=lambda e: (case.at(e), e.source.row or 0, e.event_id))
+    return groups
+
+
+def _is_voice_call(e: Event) -> bool:
+    direction = str(e.meta.get("direction") or "").strip().lower()
+    call_type = str(e.meta.get("call_type") or "").strip().upper()
+    service = str(e.meta.get("service_type") or "").strip().lower()
+    if direction.startswith("sms") or "forward" in direction or call_type in {"SMT", "SMO", "SMS-IN", "SMS-OUT", "CF", "CALL-FORWARDING"}:
+        return False
+    if service and service not in {"voice", "call"}:
+        return False
+    return int(e.meta.get("duration_s") or 0) > 0
 
 
 @dataclass(frozen=True)
@@ -313,7 +380,7 @@ def asleep_but_active(case: CaseView) -> Iterator[Finding]:
         for c in claims_of(said, "asleep_or_away"):
             active = [e for _, e in case.timed_by_time.between(case.at(said) - lookback, case.at(said))
                       if e is not said and case.at(e) < case.at(said) and case.at(e).astimezone(IST).hour in NIGHT
-                      and (e.sender == who or (number and e.meta.get("number") == number))]
+                      and (e.sender == who or (number and _same_phone(str(e.meta.get("number") or ""), number)))]
             if active:
                 times = ", ".join(when(e) for e in active[:4])
                 yield Finding(
@@ -337,7 +404,7 @@ def call_time(case: CaseView) -> Iterator[Finding]:
         number = case.settings.contacts.get(said.sender)
         for c, hour in case.numbers(said, "call_time"):
             calls = [e for _, e in case.calls_by_time.between(case.at(said) - timedelta(hours=p["lookback_h"]), case.at(said))
-                     if number and e.meta.get("number") == number and e.meta.get("duration_s", 0) > 0]
+                     if number and _same_phone(str(e.meta.get("number") or ""), number) and e.meta.get("duration_s", 0) > 0]
             if not calls or any(_near(case.at(e).astimezone(IST), int(hour), timedelta(minutes=p["tolerance_min"])) for e in calls):
                 continue
             times = ", ".join(when(e) for e in calls)
@@ -369,11 +436,151 @@ def file_dates(case: CaseView) -> Iterator[Finding]:
                 "Why the dates differ. Copying or downloading a file often resets the created date.", kind="exact")
 
 
+def cdr_imei_change(case: CaseView) -> Iterator[Finding]:
+    """R11: the same line is logged on a different device IMEI in consecutive CDR records."""
+    for evs in _call_groups(case).values():
+        prev: Optional[Event] = None
+        prev_imei = ""
+        for e in evs:
+            imei = str(e.meta.get("imei") or "").strip()
+            if not imei:
+                continue
+            if prev is not None and imei != prev_imei:
+                yield Finding(
+                    "metadata_mismatch", "cdr_imei_change",
+                    record(prev, "device IMEI", prev_imei),
+                    record(e, "device IMEI", imei),
+                    [prev, e],
+                    f"{SEPARATE}the line is logged on IMEI {prev_imei} at {when(prev)}, and on a different IMEI {imei} "
+                    f"at {when(e)}.",
+                    "Whether the account holder switched handsets, used a dual-SIM device, or someone else placed the "
+                    "SIM in another phone.", kind="exact")
+            prev, prev_imei = e, imei
+
+
+def cdr_imsi_change(case: CaseView) -> Iterator[Finding]:
+    """R12: the same line is logged with a different SIM IMSI in consecutive CDR records."""
+    for evs in _call_groups(case).values():
+        prev: Optional[Event] = None
+        prev_imsi = ""
+        for e in evs:
+            imsi = str(e.meta.get("imsi") or "").strip()
+            if not imsi:
+                continue
+            if prev is not None and imsi != prev_imsi:
+                yield Finding(
+                    "metadata_mismatch", "cdr_imsi_change",
+                    record(prev, "SIM IMSI", prev_imsi),
+                    record(e, "SIM IMSI", imsi),
+                    [prev, e],
+                    f"{SEPARATE}the line is logged with IMSI {prev_imsi} at {when(prev)}, and with a different IMSI "
+                    f"{imsi} at {when(e)}.",
+                    "Whether the subscriber requested a replacement SIM, moved to an eSIM, or an unauthorised SIM swap "
+                    "occurred.", kind="exact")
+            prev, prev_imsi = e, imsi
+
+
+def _cdr_dup_key(e: Event) -> tuple:
+    return (
+        e.time_utc,
+        str(e.meta.get("direction") or "").strip().lower(),
+        _phone_key(str(e.meta.get("number") or "")),
+        int(e.meta.get("duration_s") or 0),
+    )
+
+
+def cdr_overlapping_calls(case: CaseView) -> Iterator[Finding]:
+    """R13: two distinct voice calls on the same line overlap in time by at least min_overlap_s."""
+    min_ov = SETTINGS["R13_cdr_overlapping_calls"]["min_overlap_s"]
+    for evs in _call_groups(case).values():
+        voice = [e for e in evs if _is_voice_call(e)]
+        active: list[tuple[Event, datetime, int]] = []
+        for b in voice:
+            start_b = case.at(b)
+            dur_b = int(b.meta.get("duration_s") or 0)
+            end_b = start_b + timedelta(seconds=dur_b)
+            still_active: list[tuple[Event, datetime, int]] = []
+            for a, end_a, dur_a in active:
+                if end_a <= start_b:
+                    continue
+                still_active.append((a, end_a, dur_a))
+                if _cdr_dup_key(a) == _cdr_dup_key(b):
+                    continue  # exact duplicate rows are handled by R15_cdr_duplicate_record
+                overlap = int((min(end_a, end_b) - start_b).total_seconds())
+                if overlap >= min_ov:
+                    yield Finding(
+                        "time_conflict", "cdr_overlapping_calls",
+                        record(a, "active voice call", f"{when(a)} ({dur_a} s)"),
+                        record(b, "overlapping voice call", f"{when(b)} ({dur_b} s, overlaps by {span(overlap)})"),
+                        [a, b],
+                        f"{SEPARATE}a {dur_a} s voice call starting at {when(a)} overlaps by {span(overlap)} with "
+                        f"another voice call starting at {when(b)}.",
+                        "Whether call waiting, conference calling, or a network switch clock offset caused the overlap, "
+                        "or whether a row was duplicated.", kind="exact")
+            still_active.append((b, end_b, dur_b))
+            active = still_active
+
+
+def cdr_impossible_travel(case: CaseView) -> Iterator[Finding]:
+    """R14: consecutive cell-tower coordinates on the same line are too far apart for the elapsed time."""
+    p = SETTINGS["R14_cdr_impossible_travel"]
+    for evs in _call_groups(case).values():
+        prev: Optional[Event] = None
+        prev_ll_str = ""
+        prev_coords: Optional[tuple[float, float]] = None
+        for e in evs:
+            ll_str = str(e.meta.get("first_lat_lon") or "").strip()
+            coords = _parse_lat_lon(ll_str)
+            if coords is None:
+                continue
+            if prev is not None and prev_coords is not None:
+                dist = _haversine_km(*prev_coords, *coords)
+                if dist >= p["min_distance_km"]:
+                    dt_s = (case.at(e) - case.at(prev)).total_seconds()
+                    if dt_s <= 0 or (dist / (dt_s / 3600.0)) > p["max_speed_kmh"]:
+                        speed_note = "at the same timestamp" if dt_s <= 0 else f"implied speed {dist / (dt_s / 3600.0):.0f} km/h"
+                        yield Finding(
+                            "time_conflict", "cdr_impossible_travel",
+                            record(prev, "cell tower location", prev_ll_str),
+                            record(e, "cell tower location", f"{ll_str} ({dist:.0f} km away)"),
+                            [prev, e],
+                            f"{SEPARATE}the line is recorded at cell tower {prev_ll_str} at {when(prev)}, and "
+                            f"{dist:.0f} km away at {ll_str} at {when(e)} ({speed_note}).",
+                            "Whether an outdated tower coordinate table, VoWiFi or roaming routing, or a cloned SIM "
+                            "placed the two records far apart.", kind="linked")
+            prev, prev_ll_str, prev_coords = e, ll_str, coords
+
+
+def cdr_duplicate_record(case: CaseView) -> Iterator[Finding]:
+    """R15: identical call-log rows (same line, timestamp, direction, number and duration)."""
+    for evs in _call_groups(case).values():
+        buckets: dict[tuple, list[Event]] = {}
+        for e in evs:
+            if not str(e.meta.get("number") or "").strip():
+                continue
+            buckets.setdefault(_cdr_dup_key(e), []).append(e)
+        for group in buckets.values():
+            if len(group) < 2:
+                continue
+            a, b = group[0], group[1]
+            yield Finding(
+                "possible_duplicate", "cdr_duplicate_record",
+                record(a, "CDR entry", a.text),
+                record(b, "CDR entry", b.text),
+                group,
+                f"These records repeat each other: {', '.join(x.source.label() for x in group)} record the same call "
+                f"log entry at {when(a)}. Count it once unless the operator confirms separate records.",
+                "Whether the operator switch logged the event twice or the export repeated the row.", kind="exact")
+
+
 # The order fixes the FLAG_001... numbers. Add new rules at the end.
 RULES: list[tuple[str, Callable[[CaseView], Iterator[Finding]]]] = [
     ("R1_location", location), ("R2_amount", amount), ("R3_upi_id", upi_id), ("R4_otp_then_debit", otp_then_debit),
     ("R5_missing_time", missing_time), ("R6_repeated_sms", repeated_sms), ("R7_sender_id", sender_id),
     ("R8_asleep_but_active", asleep_but_active), ("R9_call_time", call_time), ("R10_file_dates", file_dates),
+    ("R11_cdr_imei_change", cdr_imei_change), ("R12_cdr_imsi_change", cdr_imsi_change),
+    ("R13_cdr_overlapping_calls", cdr_overlapping_calls), ("R14_cdr_impossible_travel", cdr_impossible_travel),
+    ("R15_cdr_duplicate_record", cdr_duplicate_record),
 ]
 
 

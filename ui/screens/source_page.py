@@ -8,6 +8,7 @@ import streamlit as st
 from ui.db import repo
 from ui.ingestion import store
 from ui.ingestion.common import read_text
+from ui.ingestion.csv_parser import table_text
 from ui.review.decisions import review_states
 from ui.screens.components import (KIND_NAMES, STATUS, empty, esc, finding_name, info, page_header, show, source_viewer)
 from ui.screens.state import choice, go, remember, require_case
@@ -88,5 +89,7 @@ def _browse(case_id: str) -> None:
     info(f"{KIND_NAMES.get(ev.source_meta.get('kind', ''), 'Case notes')}, {ev.size_bytes:,} bytes, shown exactly as stored.")
     if ev.detected_type in ("wav", "mp3"):
         st.audio(path.read_bytes(), format="audio/wav" if ev.detected_type == "wav" else "audio/mpeg")
+    elif ev.detected_type in ("xlsx", "xls"):
+        st.code(table_text(path), language=None, line_numbers=True)
     else:
         st.code(read_text(path), language=None, line_numbers=True)

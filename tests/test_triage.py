@@ -68,8 +68,9 @@ def test_bundled_cases_come_out_in_the_expected_order(name):
 
 
 def test_every_rule_of_the_flag_engine_has_its_place_in_the_table():
-    made = {f.subtype for c in EXPECTED for f in run_case(CASES / c).flags}
-    assert len(FLAG_RULES) == 10 and made == set(policy.RULES) - {"llm_contradiction", "file_changed", "file_not_read"}
+    from test_rules import CASES as RULE_CASES
+    made = {f.subtype for c in EXPECTED for f in run_case(CASES / c).flags} | set(RULE_CASES)
+    assert len(FLAG_RULES) == len(RULE_CASES) and made == set(policy.RULES) - {"llm_contradiction", "file_changed", "file_not_read"}
 
 
 def test_the_same_case_gives_the_same_queue_whatever_the_order_it_arrives_in():

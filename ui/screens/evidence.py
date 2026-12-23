@@ -37,19 +37,58 @@ def _add(case) -> None:
     if is_demo():
         st.info("Uploads are turned off in the public demo. It holds synthetic cases only.")
         return
-    files = st.file_uploader(
-        f"Add evidence (.txt chat, .csv SMS / call log / file metadata, .eml, .wav, .mp3) or case_notes.json. "
-        f"Up to {get_settings().max_upload_mb} MB each.", accept_multiple_files=True, key=f"up_{case.case_id}")
-    if files and st.button("Store and hash these files", type="primary"):
-        notes_first = sorted(files, key=lambda f: 0 if f.name.lower().endswith(".json") else 1)
-        with st.spinner("Checking, storing and hashing..."):
-            results = [case_service.upload(case.case_id, f.name, f.getvalue(), reviewer()) for f in notes_first]
-        good = [r for r in results if r.ok]
-        if good:
-            st.success(f"{len(good)} file(s) stored read-only and hashed: {', '.join(r.filename for r in good)}")
-        for r in results:
-            if not r.ok:
-                st.error(f"{r.filename}: {r.message}")
+    label = (
+        f"Add evidence (.txt chat, .csv/.xlsx/.xls SMS / call log / file metadata, .eml, .wav, .mp3) or case_notes.json. "
+        f"Up to {get_settings().max_upload_mb} MB each."
+    )
+    tab_files, tab_folder = st.tabs(["Upload files", "Upload folder"])
+    with tab_files:
+        files = st.file_uploader(label, accept_multiple_files=True, key=f"up_{case.case_id}")
+        if files and st.button("Store and hash these files", type="primary", key=f"btn_files_{case.case_id}"):
+            _store_uploaded(case, files)
+    with tab_folder:
+        folder_files = st.file_uploader(
+            "Select an evidence folder to add all supported files inside it at once.",
+            accept_multiple_files="directory",
+            key=f"up_dir_{case.case_id}",
+        )
+        if folder_files and st.button("Store and hash this folder", type="primary", key=f"btn_dir_{case.case_id}"):
+            _store_uploaded(case, folder_files, is_folder=True)
+
+
+IGNORED_SUBDIRS = {"ground_truth", "supplemental"}
+IGNORED_FILES = {"ground_truth.json", "sha256_manifest.json"}
+
+
+def _is_non_evidence_path(name: str) -> bool:
+    parts = [p.lower() for p in name.replace("\\", "/").split("/") if p]
+    if any(p in IGNORED_SUBDIRS for p in parts[:-1]):
+        return True
+    return bool(parts and parts[-1] in IGNORED_FILES)
+
+
+def _store_uploaded(case, files, is_folder: bool = False) -> None:
+    skipped = []
+    selected = []
+    for f in files:
+        if is_folder and _is_non_evidence_path(f.name):
+            skipped.append(f.name)
+        else:
+            selected.append(f)
+    if skipped:
+        st.info(f"Skipped {len(skipped)} non-evidence file(s) from ground_truth/ or supplemental/.")
+    if not selected:
+        st.warning("No ingestible evidence files found in the selected folder.")
+        return
+    notes_first = sorted(selected, key=lambda f: 0 if f.name.lower().endswith(".json") else 1)
+    with st.spinner("Checking, storing and hashing..."):
+        results = [case_service.upload(case.case_id, f.name, f.getvalue(), reviewer()) for f in notes_first]
+    good = [r for r in results if r.ok]
+    if good:
+        st.success(f"{len(good)} file(s) stored read-only and hashed: {', '.join(r.filename for r in good)}")
+    for r in results:
+        if not r.ok:
+            st.error(f"{r.filename}: {r.message}")
 
 
 def _ledger(case_id: str, evidence) -> None:

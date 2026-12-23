@@ -26,8 +26,9 @@ def debit(n, time, text="Rs 100.00 debited", **kw):
     return event(n, "sms", time, text, "AX-MYBANK", "payment_debit", **kw)
 
 
-def call(n, time, number="+919000000001", sender="Caller", seconds=60):
-    return event(n, "call_log", time, f"incoming call {number}", sender, "call", meta={"number": number, "duration_s": seconds})
+def call(n, time, number="+919000000001", sender="Caller", seconds=60, direction="incoming", **extra_meta):
+    return event(n, "call_log", time, f"{direction} call {number}", sender, "call",
+                 meta={"number": number, "direction": direction, "duration_s": seconds, **extra_meta})
 
 
 def file_row(n, created, modified):

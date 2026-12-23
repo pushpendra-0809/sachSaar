@@ -145,8 +145,8 @@ def translate_audio_to_english(
     strictly restricted to ``target_language == "en"``. Original evidence is
     verified via SHA-256 before decoding and never modified.
     """
-    from faster_whisper import WhisperModel
     from modules.ingestion.hashing import verify_sha256
+    from modules.transcription.fast_model import beam_size, get_model
     from modules.transcription.languages import validate_transcription_language
 
     path = Path(audio_path)
@@ -156,12 +156,12 @@ def translate_audio_to_english(
     verified_hash = verify_sha256(path, expected_sha256)
     normalized_source = validate_transcription_language(source_language)
 
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
+    model, _device, _compute = get_model(model_size)
     segments, info = model.transcribe(
         str(path),
         language=normalized_source,
         task="translate",
-        beam_size=5,
+        beam_size=beam_size(),
         vad_filter=vad_filter,
     )
 

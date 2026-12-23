@@ -46,7 +46,10 @@ def cache_path(settings: Settings, sha256: str, engine: str, model: str) -> Path
 def _load_cached(settings: Settings, sha256: str) -> Optional[Transcript]:
     folder = settings.asr_dir
     preferred = cache_path(settings, sha256, settings.asr_engine, settings.asr_model)
-    candidates = [preferred] + sorted(p for p in folder.glob(f"{sha256}__*.json") if p != preferred)
+    if settings.asr_live:
+        candidates = [preferred]
+    else:
+        candidates = [preferred] + sorted(p for p in folder.glob(f"{sha256}__*.json") if p != preferred)
     for p in candidates:
         if p.exists():
             data = json.loads(p.read_text(encoding="utf-8"))
@@ -84,11 +87,14 @@ def engine_available(engine: str) -> bool:
     try:
         if engine == "faster-whisper":
             import faster_whisper  # noqa: F401
+        elif engine == "indic-conformer":
+            import onnx_asr  # noqa: F401
+            import onnxruntime  # noqa: F401
         elif engine == "whisper":
             import whisper  # noqa: F401
         else:
             return False
-    except ImportError:
+    except (ImportError, OSError):
         return False
     return True
 
@@ -112,12 +118,27 @@ def transcribe_live(path: Path, sha256: str, display_name: str, engine: str, mod
     detected = None
     file_dur = wav_duration(path)
     duration = file_dur
-    if engine == "faster-whisper":
-        from faster_whisper import WhisperModel
+    if engine == "indic-conformer":
+        from modules.transcription.indic_conformer import transcribe_audio
 
-        model = WhisperModel(model_name, device="cpu", compute_type="int8")
+        res = transcribe_audio(path, model_name=model_name)
+        duration = file_dur or res["duration"]
+        for i, s in enumerate(res["segments"], start=1):
+            st_s, en_s = _clamp_span(s["start"], s["end"], duration)
+            segs.append(TranscriptSegment(index=i, start=st_s, end=en_s, text=s["text"]))
+        detected = res["language"]
+    elif engine == "faster-whisper":
+        from modules.transcription.fast_model import beam_size, get_model
+
+        model, _device, _compute = get_model(model_name)  # loaded once, GPU when available
         # Never drop quiet forensic audio segments via aggressive VAD filtering.
-        segments, info = model.transcribe(str(path), language=language, beam_size=5, vad_filter=False)
+        segments, info = model.transcribe(
+            str(path),
+            language=language,
+            beam_size=beam_size(),
+            vad_filter=False,
+            condition_on_previous_text=False,
+        )
         duration = file_dur or info.duration
         for i, s in enumerate(segments, start=1):
             st_s, en_s = _clamp_span(s.start, s.end, duration)

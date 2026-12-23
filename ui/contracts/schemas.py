@@ -33,6 +33,11 @@ FlagSubtype = Literal[
     "claim_vs_activity",
     "time_conflict",
     "metadata_mismatch",
+    "cdr_imei_change",
+    "cdr_imsi_change",
+    "cdr_overlapping_calls",
+    "cdr_impossible_travel",
+    "cdr_duplicate_record",
 ]
 SUBTYPE_TO_TYPE: dict[str, str] = {
     "claim_vs_evidence_location": "claim_vs_evidence",
@@ -45,6 +50,11 @@ SUBTYPE_TO_TYPE: dict[str, str] = {
     "sender_header_mismatch": "metadata_mismatch",
     "metadata_mismatch": "metadata_mismatch",
     "time_conflict": "time_conflict",
+    "cdr_imei_change": "metadata_mismatch",
+    "cdr_imsi_change": "metadata_mismatch",
+    "cdr_overlapping_calls": "time_conflict",
+    "cdr_impossible_travel": "time_conflict",
+    "cdr_duplicate_record": "possible_duplicate",
 }
 # Plain names shown in the interface and the PDF.
 FINDING_NAMES = {
@@ -58,6 +68,11 @@ FINDING_NAMES = {
     "claim_vs_activity": "Statement against activity",
     "time_conflict": "Call time conflict",
     "metadata_mismatch": "File date conflict",
+    "cdr_imei_change": "Device IMEI changed",
+    "cdr_imsi_change": "SIM IMSI changed",
+    "cdr_overlapping_calls": "Overlapping voice calls",
+    "cdr_impossible_travel": "Impossible cell-tower travel",
+    "cdr_duplicate_record": "Duplicate CDR entry",
 }
 FlagStatus = Literal["open", "accepted", "rejected", "edited"]
 

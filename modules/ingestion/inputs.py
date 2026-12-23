@@ -24,7 +24,8 @@ from modules.ingestion.hashing import compute_sha256
 from modules.ingestion.readers.chat import parse_chat
 from modules.ingestion.readers.common import ParseContext, open_text
 from modules.ingestion.readers.email_file import parse_email
-from modules.ingestion.readers.tables import parse_call_log, parse_file_meta, parse_sms, table_header
+from modules.ingestion.readers.cdr import EXCEL_EXTENSIONS, read_header_for_path as table_header_for_path
+from modules.ingestion.readers.tables import parse_call_log, parse_file_meta, parse_sms
 from modules.timeline.time_normalizer import IST, from_aware, instant, zone
 
 READERS = {"chat": parse_chat, "sms": parse_sms, "call_log": parse_call_log, "file_meta": parse_file_meta, "email": parse_email}
@@ -80,9 +81,8 @@ def guess_kind(path: Path) -> Optional[str]:
         return "audio"
     if suffix in {".txt", ".eml"}:
         return {".txt": "chat", ".eml": "email"}[suffix]
-    if suffix == ".csv":
-        with open_text(path) as f:
-            cols = {h.lower() for h in table_header(f)}
+    if suffix == ".csv" or suffix in EXCEL_EXTENSIONS:
+        cols = {h.lower() for h in table_header_for_path(path)}
         if "body" in cols:
             return "sms"
         if "number" in cols:

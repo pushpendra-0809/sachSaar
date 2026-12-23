@@ -19,12 +19,15 @@ def render() -> None:
     if not is_demo():
         with st.expander("Create a new case", expanded=not repo.list_cases()):
             with st.form("new_case", clear_on_submit=True):
-                title = st.text_input("Case title")
+                c_id, c_title = st.columns([1, 2])
+                custom_id = c_id.text_input("Case ID / name (optional)", placeholder="Auto-generated if blank")
+                title = c_title.text_input("Case title")
                 desc = st.text_area("Description", height=80)
                 synthetic = st.checkbox("This case uses synthetic demonstration data", value=True)
                 if st.form_submit_button("Create case", type="primary"):
                     try:
-                        row = case_service.create_case(title, desc, reviewer(), synthetic)
+                        case_id_arg = custom_id.strip() or None
+                        row = case_service.create_case(title, desc, reviewer(), synthetic, case_id=case_id_arg)
                     except case_service.CaseError as err:
                         st.error(str(err))
                     else:

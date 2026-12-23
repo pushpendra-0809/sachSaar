@@ -14,7 +14,10 @@ from ui.contracts.schemas import CaseSettings, Confidence, Event, Flag, FlagReas
 SUBTYPE = {"location": "claim_vs_evidence_location", "amount": "amount_mismatch", "upi_id": "identifier_mismatch",
            "otp_then_debit": "otp_then_debit", "missing_timestamp": "missing_timestamp",
            "repeated_sms": "possible_duplicate", "sender_id": "sender_header_mismatch",
-           "asleep_but_active": "claim_vs_activity", "call_time": "time_conflict", "file_dates": "metadata_mismatch"}
+           "asleep_but_active": "claim_vs_activity", "call_time": "time_conflict", "file_dates": "metadata_mismatch",
+           "cdr_imei_change": "cdr_imei_change", "cdr_imsi_change": "cdr_imsi_change",
+           "cdr_overlapping_calls": "cdr_overlapping_calls", "cdr_impossible_travel": "cdr_impossible_travel",
+           "cdr_duplicate_record": "cdr_duplicate_record"}
 TYPE = {"pattern": "fraud_pattern"}
 HIGH, MEDIUM = 0.85, 0.65  # bands over the engine's points score: 0.90 exact rules are high, 0.70 linked rules medium
 

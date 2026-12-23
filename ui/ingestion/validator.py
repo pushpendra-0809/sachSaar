@@ -16,8 +16,18 @@ from pydantic import ValidationError
 
 from modules.timeline.time_normalizer import zone
 from ui.contracts.schemas import CaseSettings, SourceMeta
+from ui.ingestion.csv_parser import EXCEL_EXTENSIONS, excel_to_csv, normalize_cdr
 
-ALLOWED = {".txt": "chat", ".csv": "csv", ".eml": "email", ".wav": "audio", ".mp3": "audio", ".json": "case_notes"}
+ALLOWED = {
+    ".txt": "chat",
+    ".csv": "csv",
+    ".xlsx": "excel",
+    ".xls": "excel",
+    ".eml": "email",
+    ".wav": "audio",
+    ".mp3": "audio",
+    ".json": "case_notes",
+}
 TEXT_TYPES = {".txt", ".csv", ".eml", ".json"}
 CSV_KINDS = {
     "sms": {"body"},
@@ -69,18 +79,27 @@ def _is_mp3(data: bytes) -> bool:
     return len(data) > 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
 
 
-def detect_csv_kind(text: str) -> str:
+def _is_xlsx(data: bytes) -> bool:
+    return data[:4] == b"PK\x03\x04"
+
+
+def _is_xls(data: bytes) -> bool:
+    return data[:8] == b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"
+
+
+def detect_csv_kind(text: str, file_label: str = "CSV") -> str:
     try:
         header = next(csv.reader(io.StringIO(text)))
     except (StopIteration, csv.Error) as err:
-        raise ValidationFailed("The CSV file has no readable header row.") from err
+        raise ValidationFailed(f"The {file_label} file has no readable header row.") from err
     cols = {h.strip().lower() for h in header}
     for kind, needed in CSV_KINDS.items():
         if needed <= cols:
             return kind
     raise ValidationFailed(
-        "The CSV header is not a known export. Expected an SMS export (datetime, sender, body), "
-        "a call log (datetime, direction, number, duration_s) or file metadata (file_name, created, modified).")
+        f"The {file_label} header is not a known export. Expected an SMS export (datetime, sender, body), "
+        "a call log (datetime, direction, number, duration_s), an operator CDR (B Party No, Date, Time, Durs) "
+        "or file metadata (file_name, created, modified).")
 
 
 def _check_case_notes(notes: dict) -> None:
@@ -122,6 +141,16 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> ValidatedFile
         if not _is_mp3(data):
             raise ValidationFailed("The file is named .mp3 but is not an MP3 recording.")
         return ValidatedFile(name, ext, "mp3", "audio", "evidence", size)
+    if ext in EXCEL_EXTENSIONS:
+        if ext == ".xlsx" and not _is_xlsx(data):
+            raise ValidationFailed("The file is named .xlsx but is not an Excel workbook.")
+        if ext == ".xls" and not _is_xls(data):
+            raise ValidationFailed("The file is named .xls but is not an Excel workbook.")
+        try:
+            csv_text = excel_to_csv(data, ext)
+        except Exception as err:
+            raise ValidationFailed(f"The Excel file could not be read: {err}") from err
+        return ValidatedFile(name, ext, ext.lstrip("."), detect_csv_kind(csv_text, "Excel"), "evidence", size)
 
     text = _decode_text(data)
     if ext == ".json":
@@ -136,7 +165,7 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> ValidatedFile
         _check_case_notes(notes)
         return ValidatedFile(name, ext, "json", None, "case_notes", size)
     if ext == ".csv":
-        return ValidatedFile(name, ext, "csv", detect_csv_kind(text), "evidence", size)
+        return ValidatedFile(name, ext, "csv", detect_csv_kind(normalize_cdr(text)), "evidence", size)
     if ext == ".eml":
         msg = BytesParser(policy=policy.default).parsebytes(data)
         if not (msg.get("From") or msg.get("Subject") or msg.get("Date")):

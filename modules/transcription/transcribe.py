@@ -22,6 +22,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from modules.ingestion.hashing import verify_sha256
+from modules.transcription.fast_model import beam_size as _beam_size, get_model
 from modules.ingestion.metadata import DEFAULT_METADATA_DIR, load_evidence_metadata
 from modules.transcription.languages import (
     WHISPER_TRANSCRIPTION_LANGUAGES,
@@ -273,6 +274,7 @@ def _transcribe_chunked(
     checkpoint_path: Path,
     resume: bool,
     max_chunk_retries: int,
+    beam: int = 5,
 ) -> tuple[list[dict[str, Any]], str | None, float, float]:
     """Transcribe long audio sequentially in bounded chunks with checkpoint recovery."""
     checkpoint: dict[str, Any] | None = None
@@ -327,7 +329,7 @@ def _transcribe_chunked(
                     chunk_audio,
                     language=language,
                     task="transcribe",
-                    beam_size=5,
+                    beam_size=beam,
                     vad_filter=vad_filter,
                 )
                 chunk_segments = []
@@ -417,6 +419,7 @@ def transcribe_audio(
     checkpoint_path: str | Path | None = None,
     resume: bool = True,
     max_chunk_retries: int = 1,
+    beam_size: int | None = None,
 ) -> dict[str, Any]:
     """
     Transcribe an ingested audio file after verifying its SHA-256 hash.
@@ -457,14 +460,46 @@ def transcribe_audio(
 
     print(f"Evidence verified: {evidence_id}")
 
-    # 4. Load Faster-Whisper (CPU INT8 baseline)
+    # 3b. AI4Bharat IndicConformer ONNX GPU path when requested by model_size
+    from modules.transcription.indic_conformer import is_indic_model, transcribe_audio as _indic_transcribe
+
+    if is_indic_model(model_size):
+        res = _indic_transcribe(audio_path, model_name=model_size)
+        transcript_segments = [
+            {
+                "segment_id": f"SEG_{i:03d}",
+                "start": seg["start"],
+                "end": seg["end"],
+                "raw_text": seg["text"],
+                "display_text": None,
+                "language": None,
+                "avg_logprob": None,
+                "no_speech_prob": None,
+                "review_status": "pending",
+            }
+            for i, seg in enumerate(res["segments"], start=1)
+        ]
+        return {
+            "evidence_id": metadata.evidence_id,
+            "audio_file": metadata.original_filename,
+            "audio_sha256": verified_hash,
+            "language_detected": res["language"],
+            "language_probability": 1.0,
+            "duration_seconds": res["duration"],
+            "model": model_size,
+            "device": res["device"],
+            "compute_type": res["compute_type"],
+            "beam_size": 1,
+            "model_load_time_seconds": res["model_load_time_seconds"],
+            "processing_time_seconds": res["seconds_taken"],
+            "segments": transcript_segments,
+        }
+
+    # 4. Load Faster-Whisper once and reuse it (GPU float16 when available, else CPU int8 on all cores)
     load_start = time.time()
 
-    model = WhisperModel(
-        model_size,
-        device="cpu",
-        compute_type="int8",
-    )
+    model, device, compute_type = get_model(model_size, factory=WhisperModel)
+    beam = _beam_size(beam_size)
 
     model_load_time = round(time.time() - load_start, 2)
 
@@ -505,13 +540,14 @@ def transcribe_audio(
             checkpoint_path=resolved_checkpoint,
             resume=resume,
             max_chunk_retries=max_chunk_retries,
+            beam=beam,
         )
     else:
         segments, info = model.transcribe(
             str(audio_path),
             language=normalized_language,
             task="transcribe",
-            beam_size=5,
+            beam_size=beam,
             vad_filter=vad_filter,
         )
 
@@ -539,8 +575,9 @@ def transcribe_audio(
         "language_probability": language_probability,
         "duration_seconds": duration_seconds,
         "model": model_size,
-        "device": "cpu",
-        "compute_type": "int8",
+        "device": device,
+        "compute_type": compute_type,
+        "beam_size": beam,
         "model_load_time_seconds": model_load_time,
         "processing_time_seconds": processing_time,
         "segments": transcript_segments,

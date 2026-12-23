@@ -32,6 +32,36 @@ CASES = {
                   [call(1, "2026-03-12T15:20:00+05:30"), chat(1, "2026-03-12T18:00:00+05:30", "maine 3 baje call kiya tha", "Caller")]),
     "file_dates": ([file_row(1, "2026-03-12T05:00:00+00:00", "2026-03-11T05:00:00+00:00")],
                    [file_row(1, "2026-03-12T05:00:00+00:00", "2026-03-12T05:00:00+00:00")]),
+    "cdr_imei_change": (
+        [call(1, T, target_number="9000000001", imei="111111111111111"),
+         call(2, T5, target_number="9000000001", imei="222222222222222")],
+        [call(1, T, target_number="9000000001", imei="111111111111111"),
+         call(2, T5, target_number="9000000001", imei="111111111111111")],
+    ),
+    "cdr_imsi_change": (
+        [call(1, T, target_number="9800000001", imsi="404540000000001"),
+         call(2, T5, target_number="9800000001", imsi="404540000000002")],
+        [call(1, T, target_number="9800000001", imsi="404540000000001"),
+         call(2, T5, target_number="9800000001", imsi="404540000000001")],
+    ),
+    "cdr_overlapping_calls": (
+        [call(1, "2026-03-12T10:40:00+05:30", number="9000000001", seconds=120, target_number="9800000001"),
+         call(2, "2026-03-12T10:41:00+05:30", number="9000000002", seconds=60, target_number="9800000001")],
+        [call(1, "2026-03-12T10:40:00+05:30", number="9000000001", seconds=60, target_number="9800000001"),
+         call(2, "2026-03-12T10:41:00+05:30", number="9000000002", seconds=60, target_number="9800000001")],
+    ),
+    "cdr_impossible_travel": (
+        [call(1, T, target_number="9800000001", first_lat_lon="28.6139, 77.2090"),
+         call(2, T5, target_number="9800000001", first_lat_lon="19.0760, 72.8777")],
+        [call(1, T, target_number="9800000001", first_lat_lon="28.6139, 77.2090"),
+         call(2, T5, target_number="9800000001", first_lat_lon="28.6200, 77.2100")],
+    ),
+    "cdr_duplicate_record": (
+        [call(1, T, number="9000000001", seconds=45, direction="outgoing", target_number="9800000001"),
+         call(2, T, number="9000000001", seconds=45, direction="outgoing", target_number="9800000001")],
+        [call(1, T, number="9000000001", seconds=45, direction="outgoing", target_number="9800000001"),
+         call(2, T5, number="9000000001", seconds=45, direction="outgoing", target_number="9800000001")],
+    ),
 }
 
 
@@ -83,6 +113,14 @@ def test_indian_amounts(said, paid, expected):
                                      (12345678, "Rs 1,23,45,678"), (99.5, "Rs 99.50"), (100000, "Rs 1,00,000")])
 def test_rupees_are_grouped_the_indian_way(x, text):
     assert rules.rupees(x) == text
+
+
+def test_call_time_matches_normalized_indian_phone_numbers():
+    """CDR B-party numbers without +91 must still match +91 contacts in case_notes."""
+    assert kinds(call(1, "2026-03-12T10:15:00+05:30", number="9000000001"),
+                 chat(1, "2026-03-12T18:00:00+05:30", "maine 3 baje call kiya tha", "Caller")) == ["call_time"]
+    assert kinds(call(1, "2026-03-12T15:15:00+05:30", number="9000000001"),
+                 chat(1, "2026-03-12T18:00:00+05:30", "maine 3 baje call kiya tha", "Caller")) == []
 
 
 def test_one_failing_rule_does_not_hide_the_others(monkeypatch):

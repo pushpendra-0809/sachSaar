@@ -334,17 +334,32 @@ def _timeline_tab(case_id: str, events: list[Event], flags: list[Flag]) -> None:
             info("Click a mark on the chart to open its original record here.")
 
 
+REVIEW_PAGE_SIZE = 25
+
+
+def _paginate_review(items: list[Event], key: str) -> list[Event]:
+    if len(items) <= REVIEW_PAGE_SIZE:
+        return items
+    pages = (len(items) + REVIEW_PAGE_SIZE - 1) // REVIEW_PAGE_SIZE
+    page = st.number_input(f"Page (1–{pages}, {REVIEW_PAGE_SIZE} per page)", min_value=1, max_value=pages,
+                           value=1, step=1, key=key)
+    start = (int(page) - 1) * REVIEW_PAGE_SIZE
+    end = min(len(items), start + REVIEW_PAGE_SIZE)
+    info(f"Showing {start + 1}–{end} of {len(items)} items.")
+    return items[start:end]
+
+
 def _review_list(case_id: str, events: list[Event]) -> None:
     untimed = [e for e in events if not e.time_utc]
     other = [e for e in events if e.needs_review and e.time_utc]
     st.subheader(f"No readable time ({len(untimed)})")
     info("These items are never given a guessed time, so they are not on the timeline.")
-    for e in untimed:
+    for e in _paginate_review(untimed, f"ut_page_{case_id}"):
         with st.expander(f"{e.source.label()}: {e.text[:80]}"):
             source_viewer(case_id, e, key=f"ut_{e.event_id}", events=events)
     st.subheader(f"Needs review ({len(other)})")
     info("Uncertain audio, or a time zone or date order that is assumed or ambiguous.")
-    for e in other:
+    for e in _paginate_review(other, f"nr_page_{case_id}"):
         why = (e.asr.uncertain_reason if e.asr and e.asr.uncertain else
                e.meta.get("review_note") or f"time is {e.time_status.replace('_', ' ')}")
         with st.expander(f"{e.source.label()}: {why}"):

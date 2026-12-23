@@ -1,4 +1,4 @@
-"""Multilingual audio transcription, human review, and separate translation screen."""
+"""Local audio transcription and human review screen."""
 
 from __future__ import annotations
 
@@ -19,24 +19,15 @@ from modules.ingestion import (
 from modules.transcription import (
     SUPPORTED_LANGUAGES,
     TRANSCRIPTION_AUDIO_EXTENSIONS,
-    TRANSLATION_TARGET_LANGUAGES,
     VALIDATION_STATUS_LABELS,
     TranscriptReviewError,
-    TranslationUnavailableError,
     UnsupportedLanguageError,
-    UnsupportedTranslationTargetError,
     apply_segment_review,
-    apply_translation_review,
-    available_offline_engines,
     language_label,
     load_transcript,
-    load_translations,
     save_transcript,
-    save_translations,
     to_extraction_format,
     transcribe_audio,
-    translate_audio_to_english,
-    translate_transcript_segments,
 )
 from ui.config import get_settings
 from ui.db import repo
@@ -160,10 +151,10 @@ def render() -> None:
     page_header(
         "Transcription",
         case=case,
-        sub="Multilingual Faster-Whisper transcription, human review, and separate offline translation",
+        sub="Local AI4Bharat IndicConformer & Faster-Whisper transcription and human review",
     )
 
-    originals, processed, metadata_dir, transcripts_dir, translations_dir = _storage_dirs()
+    originals, processed, metadata_dir, transcripts_dir, _translations_dir = _storage_dirs()
     home = get_settings().home
 
     # 1. Audio upload (synthetic evidence only)
@@ -222,7 +213,7 @@ def render() -> None:
     )
 
     language_options: list[str] = ["auto", *SUPPORTED_LANGUAGES.keys()]
-    c1, c2, c3, c4 = st.columns([3, 1, 1, 1], vertical_alignment="bottom")
+    c1, c2, c3, c4, c5 = st.columns([3, 1, 1, 1, 1], vertical_alignment="bottom")
     chosen_lang = c1.selectbox(
         "Source language",
         language_options,
@@ -230,9 +221,19 @@ def render() -> None:
         format_func=language_label,
         key="ml_src_lang",
     )
-    model_size = c2.selectbox("Whisper model", ["tiny", "base", "small", "medium"], index=2, key="ml_model_size")
+    model_size = c2.selectbox(
+        "ASR model",
+        ["indicconformer-hi", "large-v3-turbo", "medium", "small", "base", "tiny"],
+        index=0,
+        key="ml_model_size",
+        help="indicconformer-hi uses AI4Bharat IndicConformer (ONNX GPU) for high-accuracy Hindi; "
+             "large-v3-turbo/medium/small use Faster-Whisper.",
+    )
     vad_enabled = c3.checkbox("Enable VAD filter", value=False, key="ml_vad_filter")
-    run_btn = c4.button("Transcribe audio", type="primary", key="ml_run_transcribe")
+    speed = c4.selectbox("Speed", ["Fast", "Accurate"], index=0, key="ml_speed",
+                         help="Fast uses greedy decoding (beam 1), roughly 2-3x quicker. "
+                              "Accurate uses beam search (beam 5).")
+    run_btn = c5.button("Transcribe audio", type="primary", key="ml_run_transcribe")
 
     if chosen_lang in SUPPORTED_LANGUAGES:
         spec = SUPPORTED_LANGUAGES[chosen_lang]
@@ -242,7 +243,7 @@ def render() -> None:
         elif spec.validation_status == "experimental":
             st.warning(
                 f"{spec.name} ({chosen_lang}) — {status_label}: {spec.notes} "
-                "Consider using Auto-detect and offline English translation alongside human review."
+                "Consider using Auto-detect alongside human review."
             )
         elif spec.validation_status == "not_audio_validated":
             st.info(f"{spec.name} ({chosen_lang}) — {status_label}: {spec.notes}")
@@ -254,7 +255,7 @@ def render() -> None:
         try:
             ev_id, _audio_path, _sha = _ensure_ingested(selected)
             transcript_path = transcripts_dir / f"transcript_{ev_id}.json"
-            with st.spinner("Verifying SHA-256 and transcribing locally on CPU (int8)…"):
+            with st.spinner("Verifying SHA-256 and transcribing locally…"):
                 result = transcribe_audio(
                     ev_id,
                     model_size=model_size,
@@ -262,13 +263,16 @@ def render() -> None:
                     vad_filter=vad_enabled,
                     metadata_dir=metadata_dir,
                     repo_root=home,
+                    beam_size=1 if speed == "Fast" else 5,
                 )
             save_transcript(result, transcript_path)
             st.session_state["ml_active_transcript_path"] = str(transcript_path)
             st.session_state["ml_active_audio_path"] = str(_audio_path)
             st.success(
                 f"Transcribed {len(result['segments'])} segment(s) in "
-                f"{result['processing_time_seconds']}s (detected: {result['language_detected']})."
+                f"{result['processing_time_seconds']}s on {result.get('device', 'cpu')} "
+                f"({result.get('compute_type', '')}, beam {result.get('beam_size', '')}; "
+                f"detected: {result['language_detected']})."
             )
         except (UnsupportedLanguageError, HashMismatchError, FileNotFoundError) as err:
             st.error(str(err))
@@ -304,78 +308,8 @@ def render() -> None:
             "For mixed-language or code-switched speech, review every segment carefully or re-run with a manual language override."
         )
 
-    # 3. Separate translation controls
-    st.subheader("3. Separate Offline Translation (Investigator Assistance Only)")
-    info(
-        "Translations are stored separately and never overwrite the original transcript. "
-        "Offline audio-to-English quality varies by language and lacks reference-based validation for most samples; "
-        "every translation requires human review. Event extraction receives only human-reviewed original-language text "
-        "through modules/transcription/adapter.py."
-    )
-
-    tc1, tc2, tc3 = st.columns([2, 2, 1], vertical_alignment="bottom")
-    target_lang = tc1.selectbox(
-        "Target translation language",
-        list(TRANSLATION_TARGET_LANGUAGES),
-        format_func=language_label,
-        key="ml_target_lang",
-    )
-    engines_available = available_offline_engines(
-        source_language=detected_lang if detected_lang != "unknown" else None,
-        target_language=target_lang,
-    )
-    engine_choices = ["faster-whisper-en", "argostranslate"] if target_lang == "en" else ["argostranslate"]
-    selected_engine = tc2.selectbox(
-        "Offline translation engine",
-        engine_choices,
-        help="Offline engines only. External AI APIs are never called.",
-        key="ml_translation_engine",
-    )
-    translate_btn = tc3.button("Generate translation", key="ml_run_translate")
-
-    if not engines_available:
-        st.caption(
-            f"No local offline text translation pack detected for '{detected_lang}' -> '{target_lang}'. "
-            "Attempting translation will display an explicit error rather than fabricating text."
-        )
-
-    translation_path = translations_dir / f"translation_{ev_id}_{target_lang}.json"
-    if translate_btn:
-        try:
-            if selected_engine == "faster-whisper-en":
-                audio_for_en = Path(st.session_state.get("ml_active_audio_path") or selected["path"])
-                with st.spinner("Translating verified audio to English via Faster-Whisper (CPU int8)…"):
-                    tr_doc = translate_audio_to_english(
-                        audio_for_en,
-                        evidence_id=ev_id,
-                        expected_sha256=transcript_data["audio_sha256"],
-                        source_language=None if chosen_lang == "auto" else chosen_lang,
-                        model_size=model_size,
-                        vad_filter=vad_enabled,
-                    )
-            else:
-                tr_doc = translate_transcript_segments(
-                    transcript_data,
-                    target_language=target_lang,
-                    source_language=detected_lang,
-                    engine_name=selected_engine,
-                )
-            save_translations(tr_doc, translation_path)
-            st.success(f"Saved {len(tr_doc['translations'])} pending translation record(s) to {translation_path.name}.")
-        except (TranslationUnavailableError, UnsupportedTranslationTargetError, UnsupportedLanguageError, HashMismatchError) as err:
-            st.error(str(err))
-        except Exception as err:
-            st.error(f"Translation failed ({err.__class__.__name__}): {err}")
-
-    translation_doc: dict[str, Any] | None = (
-        load_translations(translation_path) if translation_path.is_file() else None
-    )
-    tr_by_segment: dict[str, dict[str, Any]] = {
-        t["segment_id"]: t for t in (translation_doc or {}).get("translations", [])
-    }
-
-    # 4. Side-by-side original & translated transcript display with separate review controls
-    st.subheader("4. Side-by-Side Transcript & Translation Review")
+    # 3. Original transcript review (translations disabled)
+    st.subheader("3. Transcript Review")
     segments = transcript_data.get("segments", [])
     if not segments:
         empty("No transcript segments", "The recording produced no segments.")
@@ -383,94 +317,40 @@ def render() -> None:
 
     for seg in segments:
         seg_id = seg["segment_id"]
-        tr_item = tr_by_segment.get(seg_id)
         seg_status = seg.get("review_status", "pending")
         seg_label, seg_kind = STATUS_BADGE.get(seg_status, (seg_status, "neutral"))
 
         with st.container(border=True):
             st.markdown(f"**{seg_id}** · `{seg['start']}s – {seg['end']}s`")
-            left, right = st.columns(2, gap="medium")
-
-            with left:
-                show(f"<b>Original Transcript</b> {badge(seg_label, seg_kind)}")
-                st.caption(f"Raw ASR (immutable): {seg['raw_text']}")
-                edited_orig = st.text_area(
-                    "Reviewed original text (display_text)",
-                    value=seg.get("display_text") or seg["raw_text"],
-                    key=f"orig_txt_{ev_id}_{seg_id}",
-                    height=80,
-                )
-                b1, b2 = st.columns(2)
-                if b1.button("Accept raw text", key=f"orig_acc_{ev_id}_{seg_id}"):
-                    apply_segment_review(transcript_data, seg_id, seg["raw_text"])
+            show(f"<b>Original Transcript</b> {badge(seg_label, seg_kind)}")
+            st.caption(f"Raw ASR (immutable): {seg['raw_text']}")
+            edited_orig = st.text_area(
+                "Reviewed original text (display_text)",
+                value=seg.get("display_text") or seg["raw_text"],
+                key=f"orig_txt_{ev_id}_{seg_id}",
+                height=80,
+            )
+            b1, b2 = st.columns(2)
+            if b1.button("Accept raw text", key=f"orig_acc_{ev_id}_{seg_id}"):
+                apply_segment_review(transcript_data, seg_id, seg["raw_text"])
+                save_transcript(transcript_data, active_transcript_path)
+                st.rerun()
+            if b2.button("Save reviewed text", key=f"orig_save_{ev_id}_{seg_id}", type="primary"):
+                try:
+                    apply_segment_review(transcript_data, seg_id, edited_orig)
                     save_transcript(transcript_data, active_transcript_path)
                     st.rerun()
-                if b2.button("Save reviewed text", key=f"orig_save_{ev_id}_{seg_id}", type="primary"):
-                    try:
-                        apply_segment_review(transcript_data, seg_id, edited_orig)
-                        save_transcript(transcript_data, active_transcript_path)
-                        st.rerun()
-                    except ValueError as err:
-                        st.error(str(err))
+                except ValueError as err:
+                    st.error(str(err))
 
-            with right:
-                if tr_item is None:
-                    st.caption(
-                        f"No translation generated yet for target '{target_lang}'. "
-                        "Use Section 3 above to generate an offline translation."
-                    )
-                else:
-                    tr_id = tr_item["translation_id"]
-                    tr_status = tr_item.get("review_status", "pending")
-                    tr_label, tr_kind = STATUS_BADGE.get(tr_status, (tr_status, "neutral"))
-                    show(
-                        f"<b>Translation ({esc(tr_item['target_language'])})</b> "
-                        + badge(tr_label, tr_kind)
-                        + f"<br><span class='ss-info'>Engine: {esc(tr_item['translation_engine'])} · "
-                        f"ID: {esc(tr_id)}</span>"
-                    )
-                    st.caption(f"Machine translation: {tr_item['translated_text']}")
-                    edited_tr = st.text_area(
-                        "Reviewed translation",
-                        value=tr_item.get("reviewed_translation") or tr_item["translated_text"],
-                        key=f"tr_txt_{ev_id}_{tr_id}_{target_lang}",
-                        height=80,
-                    )
-                    tr_note = st.text_input(
-                        "Translation review note (required to reject)",
-                        value=tr_item.get("reviewer_note") or "",
-                        key=f"tr_note_{ev_id}_{tr_id}_{target_lang}",
-                    )
-                    tb1, tb2, tb3 = st.columns(3)
-                    if tb1.button("Accept", key=f"tr_acc_{ev_id}_{tr_id}_{target_lang}"):
-                        apply_translation_review(translation_doc, tr_id, "accept", note=tr_note)
-                        save_translations(translation_doc, translation_path)
-                        st.rerun()
-                    if tb2.button("Save edit", key=f"tr_edit_{ev_id}_{tr_id}_{target_lang}"):
-                        try:
-                            apply_translation_review(
-                                translation_doc, tr_id, "edit", edited_text=edited_tr, note=tr_note
-                            )
-                            save_translations(translation_doc, translation_path)
-                            st.rerun()
-                        except ValueError as err:
-                            st.error(str(err))
-                    if tb3.button("Reject", key=f"tr_rej_{ev_id}_{tr_id}_{target_lang}"):
-                        try:
-                            apply_translation_review(translation_doc, tr_id, "reject", note=tr_note)
-                            save_translations(translation_doc, translation_path)
-                            st.rerun()
-                        except ValueError as err:
-                            st.error(str(err))
-
-    # 5. Extraction adapter readiness gate (original reviewed text ONLY)
-    st.subheader("5. Extraction Adapter Gate (Original Reviewed Text Only)")
+    # 4. Extraction adapter readiness gate (original reviewed text ONLY)
+    st.subheader("4. Extraction Adapter Gate (Original Reviewed Text Only)")
     if st.button("Validate for Event Extraction", key="ml_check_extraction"):
         try:
             extraction_payload = to_extraction_format(transcript_data)
             st.success(
                 f"Ready for event extraction: {len(extraction_payload['transcripts'][0]['segments'])} "
-                "human-reviewed original-language segment(s) validated. Translated text is excluded."
+                "human-reviewed original-language segment(s) validated."
             )
             with st.expander("Preview extraction-ready payload (read-only)"):
                 st.code(json.dumps(extraction_payload, ensure_ascii=False, indent=2), language="json")

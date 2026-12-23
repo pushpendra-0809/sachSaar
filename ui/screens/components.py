@@ -24,7 +24,7 @@ from ui.contracts.schemas import FINDING_NAMES, Event, Flag
 from ui.db import repo
 from ui.ingestion import store
 from ui.ingestion.common import AMOUNT, read_text
-from ui.ingestion.csv_parser import table_rows
+from ui.ingestion.csv_parser import table_rows, table_text
 
 CSS_PATH = Path(__file__).with_name("theme.css")
 
@@ -402,6 +402,11 @@ def extracted(event: Event) -> None:
     if event.amount is not None:
         parts.append(f"Amount: <code>{event.amount:,.2f}</code>")
     parts += [f"{k}: <code>{esc(v)}</code>" for k, v in (("Place", event.place), ("UPI ID", event.vpa)) if v]
+    for label, key in (("Target", "target_number"), ("IMEI", "imei"), ("IMSI", "imsi"),
+                       ("First CGI", "first_cgi"), ("Tower Lat/Long", "first_lat_lon"),
+                       ("Call forwarding", "call_forwarding")):
+        if event.meta.get(key):
+            parts.append(f"{label}: <code>{esc(event.meta[key])}</code>")
     for c in event.claims:
         how = ("" if c.explicit else ", implied") + (", by LLM" if c.extractor == "llm" else "")
         parts.append(f"Claim, {esc(CLAIM_NAMES.get(c.kind, c.kind))}: <code>{esc(c.value)}</code> from “{esc(c.quote)}”{how}")
@@ -410,7 +415,7 @@ def extracted(event: Event) -> None:
 
 
 def _csv_view(path: Path, row: int, terms: list[str], context: int) -> None:
-    header, parsed = table_rows(read_text(path))
+    header, parsed = table_rows(table_text(path))
     data = [r.raw_cells for r in parsed]
     if not header or row > len(data):
         not_located(f"row {row} is past the end of the file")
