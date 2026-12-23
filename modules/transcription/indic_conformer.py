@@ -22,8 +22,8 @@ from modules.transcription.fast_model import _register_cuda_dlls
 log = logging.getLogger(__name__)
 
 SAMPLE_RATE = 16000
-MIN_WINDOW_SECONDS = 16.0
-MAX_WINDOW_SECONDS = 25.0
+MIN_WINDOW_SECONDS = 3.5
+MAX_WINDOW_SECONDS = 7.0  # the model loses words in longer parts
 VALLEY_FRAME_MS = 200
 VALLEY_HOP_MS = 100
 PAUSE_SPLIT_SECONDS = 0.80
