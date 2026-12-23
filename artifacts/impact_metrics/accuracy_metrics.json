@@ -1,0 +1,877 @@
+{
+  "generated_utc": "2026-12-23T12:05:55.617924+00:00",
+  "data_provenance_notice": "All measurements are from SYNTHETIC benchmark datasets. Not a blind evaluation on real casework.",
+  "bundled_synthetic_evaluation": {
+    "dataset": "Bundled Repository Synthetic Cases (data/synthetic_cases/case_a..case_d)",
+    "cases": [
+      {
+        "case": "case_a",
+        "planted": 7,
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "traps_total": 4,
+        "traps_passed": 4
+      },
+      {
+        "case": "case_b",
+        "planted": 6,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "traps_total": 3,
+        "traps_passed": 3
+      },
+      {
+        "case": "case_c",
+        "planted": 7,
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "traps_total": 2,
+        "traps_passed": 2
+      },
+      {
+        "case": "case_d",
+        "planted": 5,
+        "true_positives": 5,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "traps_total": 2,
+        "traps_passed": 2
+      }
+    ],
+    "metrics": {
+      "true_positives": 21,
+      "false_positives": 0,
+      "false_negatives": 4,
+      "true_negatives": 11,
+      "precision": 1.0,
+      "recall": 0.84,
+      "f1_score": 0.913,
+      "false_positive_rate": 0.0,
+      "accuracy": 0.8889
+    },
+    "missed_details": [
+      {
+        "case": "case_b",
+        "id": "P3",
+        "type": "otp_then_debit",
+        "what": "OTP spoken on call 2, Rs 40,000 debited minutes later",
+        "cause": "no otp shared was recognised in \"OTP IEG, SOT, TEEN, NOW, EGG, PUNCH, ZERO\""
+      },
+      {
+        "case": "case_c",
+        "id": "P2",
+        "type": "claim_vs_evidence_location",
+        "what": "'Dehli' typo at 10:20, card used in Noida at 10:25. The US-format date is misread as 3 Dec, so the two never meet.",
+        "cause": "SYNTHETIC_caseC_chat_zoya_US_format.txt line 12, written \"3/12/26, 10:20:49 AM\", was read as 03 Dec 2026 10:20:49 IST, and the engine warned that this file's day/month order looks wrong; so the two records are 265 d 23 h 55 min 49 s apart, outside the 30 min window"
+      },
+      {
+        "case": "case_c",
+        "id": "P3",
+        "type": "amount_mismatch",
+        "what": "'pachaas hazaar' (50,000) said, Rs 5,000 debited at 11:04. The message is in the US-format chat, so its date is misread unless date_order is set to MDY.",
+        "cause": "SYNTHETIC_caseC_chat_zoya_US_format.txt line 14, written \"3/12/26, 11:05:20 AM\", was read as 03 Dec 2026 11:05:20 IST, and the engine warned that this file's day/month order looks wrong; so the two records are 266 d 1 min 20 s apart, outside the 30 min window"
+      },
+      {
+        "case": "case_c",
+        "id": "P4",
+        "type": "claim_vs_evidence_location",
+        "what": "'ghar pe hoon' at 12:30 (home is Delhi per case story), card used in Jaipur at 12:40",
+        "cause": "\"main ghar pe hoon, ab bhejo\" means at home, and the case notes give no home_city"
+      }
+    ],
+    "source_reference_audit": {
+      "events_verified": 171,
+      "events_total": 171,
+      "event_source_accuracy": 1.0,
+      "flags_verified": 21,
+      "flags_total": 21,
+      "flag_source_accuracy": 1.0
+    }
+  },
+  "comprehensive_15_rule_evaluation": {
+    "dataset": "Comprehensive 15-Rule Multi-Format Synthetic Suite (24 cases: 16 conflict + 8 clean control, seed=20261223)",
+    "cases_count": 24,
+    "metrics": {
+      "true_positives": 125,
+      "false_positives": 0,
+      "false_negatives": 3,
+      "true_negatives": 128,
+      "precision": 1.0,
+      "recall": 0.9766,
+      "f1_score": 0.9881,
+      "false_positive_rate": 0.0,
+      "accuracy": 0.9883
+    },
+    "per_rule_metrics": {
+      "amount": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "true_negatives": 24,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1_score": 0.9474,
+        "false_positive_rate": 0.0,
+        "accuracy": 0.9706
+      },
+      "asleep_but_active": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "call_time": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "cdr_duplicate_record": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "cdr_imei_change": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "cdr_impossible_travel": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "cdr_imsi_change": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "cdr_overlapping_calls": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "file_dates": {
+        "true_positives": 12,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "location": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "true_negatives": 24,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1_score": 0.9474,
+        "false_positive_rate": 0.0,
+        "accuracy": 0.9706
+      },
+      "missing_timestamp": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "otp_then_debit": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1_score": 0.9333,
+        "false_positive_rate": 0.0,
+        "accuracy": 0.9375
+      },
+      "repeated_sms": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "sender_id": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      },
+      "upi_id": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "true_negatives": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0
+      }
+    },
+    "source_reference_audit": {
+      "events_verified": 517,
+      "events_total": 517,
+      "event_source_accuracy": 1.0,
+      "flags_verified": 125,
+      "flags_total": 125,
+      "flag_source_accuracy": 1.0
+    },
+    "cases": [
+      {
+        "case_id": "SYNTH_EVAL_01",
+        "type": "conflict_plus_traps",
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 21,
+        "flags": 7
+      },
+      {
+        "case_id": "SYNTH_EVAL_02",
+        "type": "conflict_plus_traps",
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 21,
+        "flags": 7
+      },
+      {
+        "case_id": "SYNTH_EVAL_03",
+        "type": "conflict_plus_traps",
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 21,
+        "flags": 7
+      },
+      {
+        "case_id": "SYNTH_EVAL_04",
+        "type": "conflict_plus_traps",
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 21,
+        "flags": 7
+      },
+      {
+        "case_id": "SYNTH_EVAL_05",
+        "type": "conflict_plus_traps",
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 25,
+        "flags": 10
+      },
+      {
+        "case_id": "SYNTH_EVAL_06",
+        "type": "conflict_plus_traps",
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 25,
+        "flags": 10
+      },
+      {
+        "case_id": "SYNTH_EVAL_07",
+        "type": "conflict_plus_traps",
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 25,
+        "flags": 10
+      },
+      {
+        "case_id": "SYNTH_EVAL_08",
+        "type": "conflict_plus_traps",
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "tn": 3,
+        "events": 25,
+        "flags": 9
+      },
+      {
+        "case_id": "SYNTH_EVAL_09",
+        "type": "conflict_plus_traps",
+        "tp": 8,
+        "fp": 0,
+        "fn": 1,
+        "tn": 3,
+        "events": 22,
+        "flags": 8
+      },
+      {
+        "case_id": "SYNTH_EVAL_10",
+        "type": "conflict_plus_traps",
+        "tp": 8,
+        "fp": 0,
+        "fn": 1,
+        "tn": 3,
+        "events": 22,
+        "flags": 8
+      },
+      {
+        "case_id": "SYNTH_EVAL_11",
+        "type": "conflict_plus_traps",
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 22,
+        "flags": 9
+      },
+      {
+        "case_id": "SYNTH_EVAL_12",
+        "type": "conflict_plus_traps",
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 21,
+        "flags": 9
+      },
+      {
+        "case_id": "SYNTH_EVAL_13",
+        "type": "conflict_plus_traps",
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 18,
+        "flags": 6
+      },
+      {
+        "case_id": "SYNTH_EVAL_14",
+        "type": "conflict_plus_traps",
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 17,
+        "flags": 6
+      },
+      {
+        "case_id": "SYNTH_EVAL_15",
+        "type": "conflict_plus_traps",
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 18,
+        "flags": 6
+      },
+      {
+        "case_id": "SYNTH_EVAL_16",
+        "type": "conflict_plus_traps",
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "events": 17,
+        "flags": 6
+      },
+      {
+        "case_id": "SYNTH_EVAL_17",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_18",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_19",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_20",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_21",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_22",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_23",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      },
+      {
+        "case_id": "SYNTH_EVAL_24",
+        "type": "clean_negative_control",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 10,
+        "events": 22,
+        "flags": 0
+      }
+    ]
+  },
+  "integrity_and_security_evaluation": {
+    "intact_files_verified": 17,
+    "intact_files_total": 17,
+    "intact_verification_rate": 1.0,
+    "tampered_files_detected": 10,
+    "tampered_files_total": 10,
+    "tamper_detection_rate": 1.0,
+    "overall_integrity_success_rate": 1.0,
+    "duplicate_uploads_blocked": 5,
+    "duplicate_uploads_total": 5,
+    "security_payloads_blocked": 10,
+    "security_payloads_total": 10,
+    "security_block_rate": 1.0,
+    "archive_chain_of_custody_verified": 3,
+    "archive_chain_of_custody_total": 3,
+    "archive_chain_of_custody_rate": 1.0
+  },
+  "automated_test_suite_reliability": {
+    "available": true,
+    "note": "Automated software verification suite (pytest) \u2014 strictly distinct from forensic detection accuracy.",
+    "total_collected": 623,
+    "passed": 611,
+    "failed": 8,
+    "skipped": 1,
+    "xfailed": 3,
+    "pass_rate_of_executed": 0.987076,
+    "pass_rate_of_collected": 0.980738,
+    "duration_s": 55.08,
+    "by_module": {
+      "test_audio_pipeline_integration": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_demo_mode": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_evaluation": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_extended_formats": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_extraction": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_face_off": {
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_final_check": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_flags": {
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_gemini": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_glass_lists": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_indic_conformer": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_ingestion": {
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_input": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_inputs": {
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_large_case": {
+        "passed": 77,
+        "failed": 2,
+        "skipped": 1,
+        "xfailed": 0
+      },
+      "test_llm_check": {
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_mock": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_multi_model_extraction": {
+        "passed": 15,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_multilingual_transcription": {
+        "passed": 32,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_own_cases_first": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_product_ui": {
+        "passed": 22,
+        "failed": 1,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_prompt": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_provenance_continuity": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_provenance_e2e": {
+        "passed": 7,
+        "failed": 1,
+        "skipped": 0,
+        "xfailed": 3
+      },
+      "test_real_data": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_review_and_cases": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_rules": {
+        "passed": 49,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_schema": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_schemas": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_security_hardening": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_selection": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_time": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_timeline": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_timeline_view": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_transcription": {
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_transcription_adapter": {
+        "passed": 22,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_transcription_extraction_integration": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_triage": {
+        "passed": 36,
+        "failed": 1,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_triage_indexing": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_triage_llm_reconciliation": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_ui": {
+        "passed": 38,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_unified_extraction": {
+        "passed": 2,
+        "failed": 3,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_validate_events": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      },
+      "test_validation_and_storage": {
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "xfailed": 0
+      }
+    },
+    "failed_tests": [
+      {
+        "module": "test_large_case",
+        "name": "test_text_recognition_that_breaks_is_started_afresh",
+        "message": "IndexError: list index out of range"
+      },
+      {
+        "module": "test_large_case",
+        "name": "test_when_nothing_can_be_read_the_case_goes_on_and_comes_back",
+        "message": "assert 0 == (3 + 5)\n +  where 0 = len([])"
+      },
+      {
+        "module": "test_product_ui",
+        "name": "test_a_font_that_cannot_be_embedded_never_stops_the_report",
+        "message": "AssertionError: assert (b'%PDF' == b'%PDF'\n  \n  Full diff: (-: missing in left side, +: extra in left side)\n    b'%PDF' and False)\n +  where False = any(<generator object test_a_fo"
+      },
+      {
+        "module": "test_provenance_e2e",
+        "name": "test_ui_source_ref_round_trips_segment_gap",
+        "message": "Failed: Unexpected success"
+      },
+      {
+        "module": "test_triage",
+        "name": "test_a_reviewer_can_change_accept_and_reopen_on_the_page",
+        "message": "KeyError: 'st.session_state has no key \"tpri_5c96a3a6883337fe\". Did you forget to initialize it? More info: https://docs.streamlit.io/develop/concepts/architecture/session-state#in"
+      },
+      {
+        "module": "test_unified_extraction",
+        "name": "test_unified_claims_preserves_transcript_segment_and_flows_to_triage",
+        "message": "ValueError: Invalid source pointer for event dbd0677f-6fcc-4fa1-bd16-b256b65d71d3"
+      },
+      {
+        "module": "test_unified_extraction",
+        "name": "test_extract_claims_unified_mode_uses_single_call_and_falls_back_on_error",
+        "message": "AssertionError: assert 'regex' == 'unified'\n  \n  - unified\n  + regex"
+      },
+      {
+        "module": "test_unified_extraction",
+        "name": "test_payload_preserves_segment_and_transcript_ids",
+        "message": "AssertionError: assert 'SEG_001' == 'ADAPTER_SEG_EV_AUDIO_1'\n  \n  - ADAPTER_SEG_EV_AUDIO_1\n  + SEG_001"
+      }
+    ]
+  },
+  "unmeasured_functionality_excluded": [
+    {
+      "component": "LLM Semantic Contradiction Check (modules/flags/llm_check.py, modules/triage/llm.py)",
+      "reason": "Requires live model inference and blind labeled corpus; rule-only deterministic mode evaluated here."
+    },
+    {
+      "component": "Live Speech Recognition (Faster-Whisper / AI4Bharat IndicConformer on real audio)",
+      "reason": "Audio ingestion benchmarked with cached synthetic transcript; real field audio WER requires consented recorded speech."
+    },
+    {
+      "component": "Manual Investigator Review Baseline",
+      "reason": "No reproducible controlled human-review timing study exists in this repository; replaced with processing time vs dataset size."
+    }
+  ]
+}

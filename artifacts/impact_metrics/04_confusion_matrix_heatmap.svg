@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="822.253824pt" height="451.584pt" viewBox="0 0 822.253824 451.584" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-23T17:44:38.729899</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 451.584 
+L 822.253824 451.584 
+L 822.253824 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 69.560874 310.5792 
+L 266.747662 310.5792 
+L 266.747662 113.392412 
+L 69.560874 113.392412 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="QuadMesh_1">
+    <path d="M 69.560874 113.392412 
+L 168.154268 113.392412 
+L 168.154268 211.985806 
+L 69.560874 211.985806 
+L 69.560874 113.392412 
+" clip-path="url(#p013344ecf7)" style="fill: #0d9488; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 168.154268 113.392412 
+L 266.747662 113.392412 
+L 266.747662 211.985806 
+L 168.154268 211.985806 
+L 168.154268 113.392412 
+" clip-path="url(#p013344ecf7)" style="fill: #bfe1dd; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 69.560874 211.985806 
+L 168.154268 211.985806 
+L 168.154268 310.5792 
+L 69.560874 310.5792 
+L 69.560874 211.985806 
+" clip-path="url(#p013344ecf7)" style="fill: #e9f3f1; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 168.154268 211.985806 
+L 266.747662 211.985806 
+L 266.747662 310.5792 
+L 168.154268 310.5792 
+L 168.154268 211.985806 
+" clip-path="url(#p013344ecf7)" style="fill: #75c1ba; stroke: #ffffff; stroke-width: 2.5"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(94.635759 322.300261)">Predicted:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(75.903618 333.337776)">Flagged (Positive)</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(193.229153 322.300261)">Predicted:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(177.455809 333.337776)">Clean (Negative)</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(52.087372 153.477234) rotate(-90)">Actual:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(63.244419 205.261359) rotate(-90)">Conflict (Positive)</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(51.958079 239.029769) rotate(-90)">Actual:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(62.995595 316.895612) rotate(-90)">Clean / Trap (Negative)</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(94.49429 158.961448)">TP = 21</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(94.54386 173.404075)">(58.3%)</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(196.228543 158.961448)">FN = 4</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(193.137254 173.404075)">(11.1%)</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(98.821673 257.554842)">FP = 0</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(98.426165 271.997469)">(0.0%)</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(191.901161 257.554842)">TN = 11</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(193.137254 271.997469)">(30.6%)</text>
+   </g>
+   <g id="text_9">
+    <g id="patch_3">
+     <path d="M 17.808659 368.750293 
+L 318.499878 368.750293 
+Q 323.089878 368.750293 323.089878 364.160293 
+L 323.089878 353.960293 
+Q 323.089878 349.370293 318.499878 349.370293 
+L 17.808659 349.370293 
+Q 13.218659 349.370293 13.218659 353.960293 
+L 13.218659 364.160293 
+Q 13.218659 368.750293 17.808659 368.750293 
+z
+" style="fill: #f0fdfa; stroke: #0d9488; stroke-width: 1.1; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #0b1f3a" x="168.154268" y="361.764887" transform="rotate(-0 168.154268 361.764887)">Precision: 100.0%   |   Recall: 84.0%   |   F1: 91.3%   |   FPR: 0.0%</text>
+   </g>
+   <g id="text_10">
+    <text style="font-weight: 700; font-size: 12.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #0b1f3a" x="168.154268" y="101.392412" transform="rotate(-0 168.154268 101.392412)">A. Bundled Synthetic Cases (case_a – case_d)</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_4">
+    <path d="M 556.616329 310.5792 
+L 753.803117 310.5792 
+L 753.803117 113.392412 
+L 556.616329 113.392412 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="QuadMesh_2">
+    <path d="M 556.616329 113.392412 
+L 655.209723 113.392412 
+L 655.209723 211.985806 
+L 556.616329 211.985806 
+L 556.616329 113.392412 
+" clip-path="url(#p847f6ec2b3)" style="fill: #11968a; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 655.209723 113.392412 
+L 753.803117 113.392412 
+L 753.803117 211.985806 
+L 655.209723 211.985806 
+L 655.209723 113.392412 
+" clip-path="url(#p847f6ec2b3)" style="fill: #e4f1ef; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 556.616329 211.985806 
+L 655.209723 211.985806 
+L 655.209723 310.5792 
+L 556.616329 310.5792 
+L 556.616329 211.985806 
+" clip-path="url(#p847f6ec2b3)" style="fill: #e9f3f1; stroke: #ffffff; stroke-width: 2.5"/>
+    <path d="M 655.209723 211.985806 
+L 753.803117 211.985806 
+L 753.803117 310.5792 
+L 655.209723 310.5792 
+L 655.209723 211.985806 
+" clip-path="url(#p847f6ec2b3)" style="fill: #0d9488; stroke: #ffffff; stroke-width: 2.5"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_3">
+     <g id="line2d_5"/>
+     <g id="text_11">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(581.691213 322.300261)">Predicted:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(562.959073 333.337776)">Flagged (Positive)</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_6"/>
+     <g id="text_12">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(680.284607 322.300261)">Predicted:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(664.511264 333.337776)">Clean (Negative)</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_3">
+     <g id="line2d_7"/>
+     <g id="text_13">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(539.142827 153.477234) rotate(-90)">Actual:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(550.299874 205.261359) rotate(-90)">Conflict (Positive)</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_8"/>
+     <g id="text_14">
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(539.013534 239.029769) rotate(-90)">Actual:</text>
+      <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(550.05105 316.895612) rotate(-90)">Clean / Trap (Negative)</text>
+     </g>
+    </g>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(577.66744 158.961448)">TP = 125</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(581.599315 173.404075)">(48.8%)</text>
+   </g>
+   <g id="text_16">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(683.283998 158.961448)">FN = 3</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(684.075014 173.404075)">(1.2%)</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(585.877127 257.554842)">FP = 0</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #0b1f3a" transform="translate(585.48162 271.997469)">(0.0%)</text>
+   </g>
+   <g id="text_18">
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(675.07431 257.554842)">TN = 128</text>
+    <text style="font-weight: 700; font-size: 13.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; fill: #ffffff" transform="translate(680.192709 271.997469)">(50.0%)</text>
+   </g>
+   <g id="text_19">
+    <g id="patch_5">
+     <path d="M 504.864113 368.750293 
+L 805.555332 368.750293 
+Q 810.145332 368.750293 810.145332 364.160293 
+L 810.145332 353.960293 
+Q 810.145332 349.370293 805.555332 349.370293 
+L 504.864113 349.370293 
+Q 500.274113 349.370293 500.274113 353.960293 
+L 500.274113 364.160293 
+Q 500.274113 368.750293 504.864113 368.750293 
+z
+" style="fill: #f0fdfa; stroke: #0d9488; stroke-width: 1.1; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-weight: 700; font-size: 10.2px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #0b1f3a" x="655.209723" y="361.764887" transform="rotate(-0 655.209723 361.764887)">Precision: 100.0%   |   Recall: 97.7%   |   F1: 98.8%   |   FPR: 0.0%</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 12.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #0b1f3a" x="655.209723" y="101.392412" transform="rotate(-0 655.209723 101.392412)">B. Comprehensive 15-Rule Synthetic Suite (R1–R15)</text>
+   </g>
+  </g>
+  <g id="text_21">
+   <text style="font-weight: 700; font-size: 16.5px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #0b1f3a" x="403.357625" y="28.248516" transform="rotate(-0 403.357625 28.248516)">Ground-Truth vs. Detected Annotations — Confusion Matrices</text>
+  </g>
+  <g id="text_22">
+   <text style="font-size: 10px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #475569" x="403.357625" y="43.488" transform="rotate(-0 403.357625 43.488)">Deterministic contradiction &amp; anomaly detection evaluated against independently labeled synthetic ground truth (including near-miss negative traps)</text>
+  </g>
+  <g id="text_23">
+   <text style="font-style: italic; font-size: 8.8px; font-family: 'Segoe UI', 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #475569" x="403.357625" y="433.677375" transform="rotate(-0 403.357625 433.677375)">SYNTHETIC BENCHMARK MEASUREMENTS  •  12th Gen Intel(R) Core(TM) i5-12450H (8C/12T) | 15.65 GB RAM | Python 3.14.5  •  Synthetic ground-truth evaluation — not a blind real-world accuracy claim</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p013344ecf7">
+   <rect x="69.560874" y="113.392412" width="197.186788" height="197.186788"/>
+  </clipPath>
+  <clipPath id="p847f6ec2b3">
+   <rect x="556.616329" y="113.392412" width="197.186788" height="197.186788"/>
+  </clipPath>
+ </defs>
+</svg>
