@@ -88,26 +88,26 @@ def _browse() -> None:
     try:
         done = subprocess.run(PICK_FOLDER, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired) as err:
-        st.error(f"The folder window did not work ({err.__class__.__name__}). Paste the folder path below instead.")
+        st.error(f"The folder window did not work ({err.__class__.__name__}). Paste the folder path instead.")
         return
     if done.returncode == 0:
         st.session_state["large_folder"] = done.stdout.strip().rstrip("/") or "/"
     elif "-128" not in done.stderr:  # -128: the person pressed Cancel
-        st.error("The folder window could not be opened. Paste the folder path below instead.")
+        st.error("The folder window could not be opened. Paste the folder path instead.")
 
 
 def _new(cases: list[str]) -> None:
     info("Nothing is uploaded. The files stay on this computer and each original is kept read-only. Synthetic evidence only.")
-    if _can_browse() and st.button("Browse for a folder…", key="large_browse", help="Opens a folder window on this computer and fills in the path below."):
-        with st.spinner("Choose a folder in the window that opened…"):
-            _browse()
-    with st.form("large_new_form"):
-        c1, c2 = st.columns([1, 3])
+    with st.container(border=True):  # not a form: there, Enter in a text box presses the first button, which is Browse
+        c1, c2, c3 = st.columns([4, 10, 2], vertical_alignment="bottom") if _can_browse() else (*st.columns([1, 3]), None)
+        if c3 and c3.button("Browse…", key="large_browse", width="stretch", help="Opens a folder window on this computer and fills in the path."):
+            with st.spinner("Choose a folder in the window that opened…"):
+                _browse()  # before the path box is drawn, so that it can fill it in
         case_id = c1.text_input("Case ID", f"LARGE_{len(cases) + 1:02d}")
         folder = c2.text_input("Folder path", placeholder="/Users/you/Cases/evidence", key="large_folder")
         model = st.selectbox("Speech model", ["large-v3-turbo", "small"], help="Both run on this computer. large-v3-turbo made far fewer mistakes in Hindi ; small needs half the memory.")
         synthetic = st.checkbox("This folder holds synthetic evidence only")
-        go = st.form_submit_button("Import and process", type="primary")
+        go = st.button("Import and process", type="primary", key="large_import")
     if not go:
         return
     if not synthetic:
