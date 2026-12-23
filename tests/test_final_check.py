@@ -47,6 +47,8 @@ def test_large_case_folder_can_be_chosen_instead_of_typed(empty_home, monkeypatc
     monkeypatch.setattr(large_case, "_can_browse", lambda: True)
     monkeypatch.setattr(large_case.subprocess, "run", lambda *a, **k: answers.pop(0))
     at = _open("Large case")
+    beside = next(i for i, c in enumerate(at.columns) if any(x.key == "large_folder" for x in c.text_input)) + 1
+    assert [b.key for b in at.columns[beside].button] == ["large_browse"]  # right next to the path it fills in
     at.button(key="large_browse").click().run()
     assert at.text_input(key="large_folder").value == "/Users/x/My evidence" and not at.error
     at.button(key="large_browse").click().run()  # Cancel keeps the earlier choice, without an error
