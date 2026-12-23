@@ -9,7 +9,12 @@ from ui.extraction.unified import should_use_unified_backend, unified_claims
 
 
 def claim_sources(events: list[Event]) -> list[Event]:
-    return [e for e in events if (e.source_kind == "chat" and e.type == "message") or e.source_kind == "audio"]
+    return [
+        e for e in events
+        if (e.source_kind == "chat" and e.type == "message")
+        or e.source_kind == "audio"
+        or (e.source_kind in ("text", "docx", "pdf") and e.type in ("text_line", "document_paragraph", "document_line"))
+    ]
 
 
 def extract_claims(events: list[Event], mode: str, settings: Settings, log: list[str]) -> str:

@@ -13,7 +13,11 @@ from ui.contracts.schemas import Event, Flag
 from ui.screens.components import CLAIM_NAMES, EVENT_NAMES, KIND_NAMES, STATUS, esc, finding_name
 
 # The same shape as the event's mark on the chart above, so the two read as one key.
-KIND_GLYPHS = {"chat": "●", "sms": "■", "email": "◆", "audio": "▲", "call_log": "⬟", "file_meta": "⬢"}
+KIND_GLYPHS = {
+    "chat": "●", "sms": "■", "email": "◆", "audio": "▲", "call_log": "⬟", "file_meta": "⬢",
+    "pdf": "▣", "docx": "▤", "xml": "◇", "sql": "⬡", "sqlite": "⬢", "zip": "★",
+    "log": "○", "text": "▪", "json": "◈",
+}
 TIME_NOTES = {"ambiguous": "Day and month order is ambiguous", "assumed_zone": "Time zone assumed, not confirmed"}
 SHORT_TIME = {"ambiguous": "Date unclear", "assumed_zone": "Zone assumed"}
 

@@ -10,7 +10,10 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-SourceKind = Literal["chat", "sms", "email", "audio", "call_log", "file_meta"]
+SourceKind = Literal[
+    "chat", "sms", "email", "audio", "call_log", "file_meta",
+    "pdf", "docx", "xml", "sql", "sqlite", "zip", "log", "text", "json",
+]
 TimeStatus = Literal["exact", "missing", "ambiguous", "assumed_zone"]
 ClaimKind = Literal["location", "amount_sent", "upi_id", "otp_shared", "asleep_or_away", "call_time"]
 
@@ -84,24 +87,31 @@ class SourceRef(BaseModel):
     row: Optional[int] = Field(default=None, ge=1)
     audio_start: Optional[float] = Field(default=None, ge=0)
     audio_end: Optional[float] = Field(default=None, ge=0)
+    segment: Optional[str] = None
     transcript_id: Optional[str] = None
     char_span: Optional[tuple[int, int]] = None
 
     @model_validator(mode="after")
     def _must_point_somewhere(self) -> "SourceRef":
-        if self.line is None and self.row is None and self.audio_start is None:
-            raise ValueError("source pointer needs a line, a row or an audio start")
+        if self.line is None and self.row is None and self.audio_start is None and not self.segment:
+            raise ValueError("source pointer needs a line, a row, an audio start or a segment")
         if self.audio_start is not None:
             if self.audio_end is None or self.audio_end < self.audio_start:
                 raise ValueError("audio_end must be set and not before audio_start")
         return self
 
     def label(self) -> str:
+        if self.line is not None and self.segment:
+            return f"{self.file} {self.segment} (line {self.line})"
         if self.line is not None:
             return f"{self.file} line {self.line}"
+        if self.row is not None and self.segment:
+            return f"{self.file} {self.segment} (row {self.row})"
         if self.row is not None:
             return f"{self.file} row {self.row}"
-        return f"{self.file} {self.audio_start:.1f}s to {self.audio_end:.1f}s"
+        if self.audio_start is not None:
+            return f"{self.file} {self.audio_start:.1f}s to {self.audio_end:.1f}s"
+        return f"{self.file} {self.segment}"
 
 
 class Claim(BaseModel):

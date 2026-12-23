@@ -21,6 +21,7 @@ def _make_xlsx(rows: list[dict]) -> bytes:
 
 def test_accepts_each_supported_type():
     assert validate_upload("chat.txt", CHAT, MB).source_kind == "chat"
+    assert validate_upload("notes.txt", b"just some notes\nno dates", MB).source_kind == "text"
     assert validate_upload("s.csv", b"datetime,sender,body\n1,2,3\n", MB).source_kind == "sms"
     assert validate_upload("c.csv", b"datetime,direction,number,duration_s\n", MB).source_kind == "call_log"
     xlsx_sms = _make_xlsx([{"datetime": "12/03/2026 10:42", "sender": "HDFCBK", "body": "OTP 1234"}])
@@ -40,7 +41,7 @@ def test_accepts_each_supported_type():
     ("fake.xls", b"not an excel file", "not an Excel"),
     ("bad.xlsx", _make_xlsx([{"a": "1", "b": "2"}]), "not a known export"),
     ("bin.txt", b"\x00\x01\x02", "binary"),
-    ("notes.txt", b"just some notes\nno dates", "chat export"),
+    ("bad.sql", b"just plain text without queries", "SQL statements"),
     ("bad.csv", b"a,b,c\n1,2,3\n", "not a known export"),
     ("empty.txt", b"", "empty"),
     ("ground_truth.json", b'{"sources": {}, "planted": []}', "answer key"),

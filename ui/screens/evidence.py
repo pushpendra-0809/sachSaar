@@ -12,7 +12,10 @@ from ui.screens.components import (INTEGRITY, KIND_NAMES, badge, empty, esc, inf
 from ui.screens.state import go, require_case, reviewer
 
 ZONES = ["Asia/Kolkata", "UTC", "Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York"]
-KINDS = ["chat", "sms", "email", "audio", "call_log", "file_meta"]
+KINDS = [
+    "chat", "sms", "email", "audio", "call_log", "file_meta",
+    "pdf", "docx", "xml", "sql", "sqlite", "zip", "log", "text", "json",
+]
 STATE_STYLE = {"verified": "verified", "failed": "failed", "unchecked": "unchecked"}
 
 
@@ -38,8 +41,8 @@ def _add(case) -> None:
         st.info("Uploads are turned off in the public demo. It holds synthetic cases only.")
         return
     label = (
-        f"Add evidence (.txt chat, .csv/.xlsx/.xls SMS / call log / file metadata, .eml, .wav, .mp3) or case_notes.json. "
-        f"Up to {get_settings().max_upload_mb} MB each."
+        "Add evidence (.txt, .log, .csv/.xlsx/.xls, .eml, .json, .xml, .sql, .sqlite/.sqlite3/.db, "
+        f".zip, .pdf, .docx, .wav, .mp3) or case_notes.json. Up to {get_settings().max_upload_mb} MB each."
     )
     tab_files, tab_folder = st.tabs(["Upload files", "Upload folder"])
     with tab_files:
@@ -109,9 +112,18 @@ def _ledger(case_id: str, evidence) -> None:
         kind = KIND_NAMES.get(e.source_meta.get("kind", ""), "Case notes" if e.role == "case_notes" else "Unknown")
         zone = e.source_meta.get("timezone", "")
         confirmed = {True: "confirmed", False: "! assumed, not confirmed"}.get(e.source_meta.get("timezone_confirmed"), "")
+        prov = e.provenance or {}
+        parent_note = ""
+        if prov.get("archive_parent_evidence_id"):
+            parent_note = (
+                f"<div class='ss-info'>From {esc(prov['archive_parent_evidence_id'])} "
+                f"({esc(prov.get('archive_parent_filename', 'archive'))} :: {esc(prov.get('archive_member_path', ''))})</div>"
+            )
+        elif prov.get("archive_members"):
+            parent_note = f"<div class='ss-info'>Archive container ({len(prov['archive_members'])} extracted)</div>"
         rows.append([
             badge(INTEGRITY[state], STATE_STYLE[state]) + (f"<div class='ss-info nw'>{esc(checked)}</div>" if checked else ""),
-            f"{esc(e.original_filename)}<div class='ss-mono'>{esc(e.sha256)}</div>",
+            f"{esc(e.original_filename)}{parent_note}<div class='ss-mono'>{esc(e.sha256)}</div>",
             f"{esc(kind)}<div class='ss-info'>.{esc(e.detected_type)}, {e.size_bytes:,} bytes</div>",
             f"{esc(zone) or '–'}<div class='ss-info'>{esc(confirmed)}</div>",
             f"<span class='nw'>{esc(when(e.uploaded_at))}</span><div class='ss-info'>by {esc(e.uploaded_by)}</div>",
@@ -182,10 +194,20 @@ def _details(case_id: str, items) -> None:
             st.success("Saved. Re-process to apply.")
     with st.expander("Provenance record: how this file arrived and was stored"):
         p = ev.provenance or {}
-        table(["Step", "Recorded value"], [
+        prov_rows = [
             ["Name as uploaded", esc(p.get("original_filename_as_uploaded", ""))],
             ["SHA-256 of the bytes received", f"<span class='mono'>{esc(p.get('received_sha256', ''))}</span>"],
             ["SHA-256 of the stored copy", f"<span class='mono'>{esc(p.get('stored_sha256', ''))}</span>"],
             ["Stored copy matched the upload", "Yes" if p.get("copy_matches_upload") else "Not recorded"],
             ["Stored read-only", "Yes" if p.get("stored_read_only") else "No"],
-            ["Stored as", f"{esc(p.get('stored_as', ''))}, {esc(p.get('stored_at_utc', ''))}"]])
+            ["Stored as", f"{esc(p.get('stored_as', ''))}, {esc(p.get('stored_at_utc', ''))}"],
+        ]
+        if p.get("archive_parent_evidence_id"):
+            prov_rows.append(["Parent archive", f"{esc(p['archive_parent_evidence_id'])} ({esc(p.get('archive_parent_filename', ''))})"])
+            prov_rows.append(["Parent archive SHA-256", f"<span class='mono'>{esc(p.get('archive_parent_sha256', ''))}</span>"])
+            prov_rows.append(["Path inside archive", esc(p.get("archive_member_path", ""))])
+        if p.get("archive_members"):
+            prov_rows.append(["Extracted archive members", f"{len(p['archive_members'])} item(s)"])
+        if p.get("archive_skipped"):
+            prov_rows.append(["Skipped archive members", f"{len(p['archive_skipped'])} item(s)"])
+        table(["Step", "Recorded value"], prov_rows)

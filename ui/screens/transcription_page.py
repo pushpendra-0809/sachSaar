@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -29,11 +30,15 @@ from modules.transcription import (
     to_extraction_format,
     transcribe_audio,
 )
+from modules.transcription.word_list import read_list, suggest
 from ui.config import get_settings
 from ui.db import repo
 from ui.demo import is_demo
 from ui.screens.components import badge, empty, esc, info, page_header, show
 from ui.screens.state import current_case_id
+
+COMMON_WORDS = ("ओटीपी, यूपीआई, केवाईसी, एनीडेस्क, पासबुक, आधार कार्ड, पैन कार्ड, सिम कार्ड, क्रेडिट कार्ड, डेबिट कार्ड, "
+                "डिजिटल अरेस्ट, प्राथमिकी, उप निरीक्षक, कूरियर")
 
 STATUS_BADGE = {
     "pending": ("○ Pending review", "neutral"),
@@ -54,6 +59,19 @@ def _storage_dirs() -> tuple[Path, Path, Path, Path, Path]:
     for folder in (originals, processed, metadata, transcripts, translations):
         folder.mkdir(parents=True, exist_ok=True)
     return originals, processed, metadata, transcripts, translations
+
+
+def _case_words() -> list[str]:
+    """The word list of this case, shown for editing and kept on this computer."""
+    file = get_settings().home / "multilingual" / "word_lists" / f"{current_case_id() or 'no_case'}.txt"
+    kept = file.read_text(encoding="utf-8") if file.is_file() else COMMON_WORDS
+    typed = st.text_area("Case word list: names, places and special words, with commas between them", value=kept, key=f"ml_words_{file.stem}", height=90,
+                         help="Words that sound like these are suggested below. The transcript itself never changes by itself. "
+                              "Leave out everyday words, because their endings change with the sentence.")
+    if typed != kept:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(typed, encoding="utf-8")
+    return read_list(typed)
 
 
 def _list_available_audio() -> list[dict[str, Any]]:
@@ -314,6 +332,7 @@ def render() -> None:
     if not segments:
         empty("No transcript segments", "The recording produced no segments.")
         return
+    case_words = _case_words()
 
     for seg in segments:
         seg_id = seg["segment_id"]
@@ -324,10 +343,18 @@ def render() -> None:
             st.markdown(f"**{seg_id}** · `{seg['start']}s – {seg['end']}s`")
             show(f"<b>Original Transcript</b> {badge(seg_label, seg_kind)}")
             st.caption(f"Raw ASR (immutable): {seg['raw_text']}")
+            shown = seg.get("display_text") or seg["raw_text"]
+            suggested, changes = suggest(shown, case_words)
+            if changes:
+                st.info("Word list suggests: " + "; ".join(f"{heard} → **{listed}**" for heard, listed in changes) + ". Listen before you use it.")
+                if st.button("Use suggestion", key=f"orig_use_{ev_id}_{seg_id}"):
+                    apply_segment_review(transcript_data, seg_id, suggested)
+                    save_transcript(transcript_data, active_transcript_path)
+                    st.rerun()
             edited_orig = st.text_area(
                 "Reviewed original text (display_text)",
-                value=seg.get("display_text") or seg["raw_text"],
-                key=f"orig_txt_{ev_id}_{seg_id}",
+                value=shown,
+                key=f"orig_txt_{ev_id}_{seg_id}_{zlib.crc32(shown.encode())}",  # new words get a new box, not the old words
                 height=80,
             )
             b1, b2 = st.columns(2)

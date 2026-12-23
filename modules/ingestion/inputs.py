@@ -16,19 +16,41 @@ from typing import Any, Optional
 
 from pydantic import ValidationError
 
-from modules.flags.claims import add_claims
 from modules.timeline.models import CaseSettings, Claim, Event, SourceMeta, SourceRef, Transcript
-from modules.flags.places import canonical
 from modules.timeline.transcript_events import transcript_to_events
 from modules.ingestion.hashing import compute_sha256
 from modules.ingestion.readers.chat import parse_chat
 from modules.ingestion.readers.common import ParseContext, open_text
 from modules.ingestion.readers.email_file import parse_email
 from modules.ingestion.readers.cdr import EXCEL_EXTENSIONS, read_header_for_path as table_header_for_path
+from modules.ingestion.readers.docx_file import parse_docx
+from modules.ingestion.readers.json_file import parse_json_evidence
+from modules.ingestion.readers.log_file import parse_log
+from modules.ingestion.readers.pdf_file import parse_pdf
+from modules.ingestion.readers.sql_file import parse_sql
+from modules.ingestion.readers.sqlite_file import parse_sqlite
 from modules.ingestion.readers.tables import parse_call_log, parse_file_meta, parse_sms
+from modules.ingestion.readers.text_file import detect_txt_structure, parse_text
+from modules.ingestion.readers.xml_file import parse_xml
+from modules.ingestion.readers.zip_file import inspect_zip_bytes, parse_zip
 from modules.timeline.time_normalizer import IST, from_aware, instant, zone
 
-READERS = {"chat": parse_chat, "sms": parse_sms, "call_log": parse_call_log, "file_meta": parse_file_meta, "email": parse_email}
+READERS = {
+    "chat": parse_chat,
+    "sms": parse_sms,
+    "call_log": parse_call_log,
+    "file_meta": parse_file_meta,
+    "email": parse_email,
+    "xml": parse_xml,
+    "sql": parse_sql,
+    "sqlite": parse_sqlite,
+    "zip": parse_zip,
+    "log": parse_log,
+    "text": parse_text,
+    "json": parse_json_evidence,
+    "pdf": parse_pdf,
+    "docx": parse_docx,
+}
 AUDIO = {".wav", ".mp3", ".m4a", ".flac", ".ogg"}
 NOT_EVIDENCE = {"case_notes.json", "ground_truth.json"}
 TRANSCRIPTS = Path(__file__).resolve().parents[2] / "data" / "synthetic_cases" / "transcripts"
@@ -79,8 +101,16 @@ def guess_kind(path: Path) -> Optional[str]:
     suffix = path.suffix.lower()
     if suffix in AUDIO:
         return "audio"
-    if suffix in {".txt", ".eml"}:
-        return {".txt": "chat", ".eml": "email"}[suffix]
+    if suffix == ".eml":
+        return "email"
+    if suffix == ".txt":
+        with open_text(path) as f:
+            head = "".join(line for _, line in zip(range(50), f))
+        return detect_txt_structure(head)
+    if suffix in {".xml", ".sql", ".log", ".json", ".pdf", ".docx", ".zip"}:
+        return suffix.lstrip(".")
+    if suffix in {".sqlite", ".sqlite3", ".db"}:
+        return "sqlite"
     if suffix == ".csv" or suffix in EXCEL_EXTENSIONS:
         cols = {h.lower() for h in table_header_for_path(path)}
         if "body" in cols:
@@ -142,6 +172,9 @@ def read_case_folder(folder: Path, default_zone: Optional[str] = None) -> Loaded
                     out.problems.append({"file": path.name, "error": "no transcript for this recording in transcripts/"})
                     continue
                 new = transcript_to_events(ctx, transcript)
+            elif meta.kind == "zip":
+                new = parse_zip(ctx)
+                new += _read_zip_members_cli(path, out, n, notes, default_zone)
             else:
                 new = READERS[meta.kind](ctx)
             if not new:
@@ -149,8 +182,55 @@ def read_case_folder(folder: Path, default_zone: Optional[str] = None) -> Loaded
             out.events += new
         except Exception as err:  # one bad file must not stop the case
             out.problems.append({"file": path.name, "error": f"{err.__class__.__name__}: {err}"})
+    from modules.flags.claims import add_claims
     add_claims(out.events)
     return out
+
+
+def _read_zip_members_cli(
+    zip_path: Path,
+    out: Loaded,
+    parent_idx: int,
+    notes: dict,
+    default_zone: Optional[str],
+) -> list[Event]:
+    """Safely extract and parse supported members from a ZIP in folder-based CLI mode."""
+    import tempfile
+
+    events: list[Event] = []
+    inspection = inspect_zip_bytes(zip_path.read_bytes(), extract_data=True)
+    for m_idx, member in enumerate(inspection.members, start=1):
+        if member.encrypted or member.data is None:
+            out.problems.append({"file": f"{zip_path.name}::{member.member_path}", "error": member.skip_reason or "encrypted"})
+            continue
+        if member.filename.lower().endswith(".zip"):
+            continue
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_file = Path(tmp_dir) / member.filename
+            tmp_file.write_bytes(member.data)
+            try:
+                m_meta = source_meta(tmp_file, notes, default_zone)
+                if m_meta is None or m_meta.kind not in READERS or m_meta.kind == "zip":
+                    continue
+                m_ctx = ParseContext(
+                    out.case_id,
+                    f"EV{parent_idx:02d}M{m_idx:02d}",
+                    f"{zip_path.name}::{member.member_path}",
+                    tmp_file,
+                    m_meta,
+                    out.settings,
+                    out.notes,
+                )
+                for ev in READERS[m_meta.kind](m_ctx):
+                    ev.meta["archive_parent_file"] = zip_path.name
+                    ev.meta["archive_member_path"] = member.member_path
+                    events.append(ev)
+            except Exception as err:
+                out.problems.append({
+                    "file": f"{zip_path.name}::{member.member_path}",
+                    "error": f"{err.__class__.__name__}: {err}",
+                })
+    return events
 
 
 # ---- events.json -----------------------------------------------------------------------------------------------
@@ -184,6 +264,7 @@ def from_events(data: Any, notes: Optional[dict] = None, default_zone: Optional[
     out.case_id = out.case_id if team else (ids.pop() if ids else out.case_id)
     out.case_id = out.case_id or "CASE"
     if team:
+        from modules.flags.claims import add_claims
         out.notes.append("Team format: it has no original time text, file name, line or row, sender, amount or UPI ID "
                          "field. These are written as \"not provided\", and values are read only from the quote.")
         add_claims([e for e in out.events if not e.claims])
@@ -220,6 +301,8 @@ def from_team_event(r: dict, case_id: str, default_zone: str, notes: dict) -> Ev
         source_kind="audio" if src.get("transcript_id") else "unknown", type=r["event_type"],
         sender=(r.get("actors") or [""])[0], text=src["quote"],
         meta={"description": r["description"], "extraction_confidence": r["confidence"]}, needs_review=status != "exact")
+    from modules.flags.claims import add_claims
+    from modules.flags.places import canonical
     add_claims([e])
     city = canonical(r.get("location") or "")
     if city and not any(c.kind == "location" for c in e.claims):

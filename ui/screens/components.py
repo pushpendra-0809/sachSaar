@@ -28,12 +28,27 @@ from ui.ingestion.csv_parser import table_rows, table_text
 
 CSS_PATH = Path(__file__).with_name("theme.css")
 
-KIND_NAMES = {"chat": "Chat", "sms": "SMS", "email": "E-mail", "audio": "Call recording",
-              "call_log": "Call log", "file_meta": "File metadata"}
-EVENT_NAMES = {"message": "Message", "media": "Media placeholder", "payment_debit": "Payment out",
-               "payment_credit": "Payment in", "otp_sms": "OTP SMS", "bank_notice": "Bank notice",
-               "other_sms": "Other SMS", "email": "E-mail", "call": "Call", "file_created": "File created",
-               "call_segment": "Call segment"}
+KIND_NAMES = {
+    "chat": "Chat", "sms": "SMS", "email": "E-mail", "audio": "Call recording",
+    "call_log": "Call log", "file_meta": "File metadata",
+    "pdf": "PDF document", "docx": "Word document", "xml": "XML file",
+    "sql": "SQL dump", "sqlite": "SQLite database", "zip": "ZIP archive",
+    "log": "Log file", "text": "Plain text", "json": "JSON data",
+}
+EVENT_NAMES = {
+    "message": "Message", "media": "Media placeholder", "payment_debit": "Payment out",
+    "payment_credit": "Payment in", "otp_sms": "OTP SMS", "bank_notice": "Bank notice",
+    "other_sms": "Other SMS", "email": "E-mail", "call": "Call", "file_created": "File metadata",
+    "call_segment": "Call segment",
+    "document_page": "PDF page", "document_line": "Document line",
+    "document_heading": "Document heading", "document_paragraph": "Document paragraph",
+    "document_table_row": "Document table row",
+    "xml_record": "XML element", "sql_schema": "SQL schema", "sql_record": "SQL record",
+    "db_schema": "Database schema", "db_record": "Database record",
+    "archive_manifest": "ZIP manifest", "archive_member": "ZIP member",
+    "log_entry": "Log entry", "log_warning": "Log warning", "log_error": "Log error",
+    "text_line": "Text line", "json_record": "JSON record",
+}
 CLAIM_NAMES = {"location": "location", "amount_sent": "amount sent", "upi_id": "UPI ID", "otp_shared": "OTP shared",
                "asleep_or_away": "asleep or away", "call_time": "call time"}
 PROCESSING = {"ok": ("✓ Processed", "accepted"), "partial": ("! Processed with failures", "review"),
@@ -381,6 +396,22 @@ def source_viewer(case_id: str, event: Optional[Event], key: str, events: Iterab
     terms = extracted_terms(event)
     if event.source_kind == "audio":
         _audio_view(event, path, events)
+    elif event.source_kind == "pdf":
+        _pdf_view(event, path)
+    elif event.source_kind == "docx":
+        _docx_view(event, path)
+    elif event.source_kind == "sqlite":
+        _sqlite_view(event, path)
+    elif event.source_kind == "zip":
+        _zip_view(path)
+    elif event.source_kind in ("xml", "json"):
+        _structured_text_view(event, path, terms)
+    elif event.source_kind in ("sql", "log", "text") and s.line is not None:
+        lines = read_text(path).splitlines()
+        if s.line > len(lines):
+            not_located(f"line {s.line} is past the end of the file")
+            return
+        show(_lines_view(lines, s.line, s.char_span, context, terms))
     elif s.row is not None:
         _csv_view(path, s.row, terms, context if context > 6 else max(1, context // 3))
     elif event.source_kind == "email":
@@ -391,6 +422,9 @@ def source_viewer(case_id: str, event: Optional[Event], key: str, events: Iterab
             not_located(f"line {s.line} is past the end of the file")
             return
         show(_lines_view(lines, s.line, s.char_span, context, terms))
+    elif s.segment:
+        show(f"<div class='ss-src'><span class='ln hit'><span class='no'>{esc(s.segment)}</span>"
+             f"<span>{underline(event.text, terms)}</span></span></div>")
     else:
         not_located("the event has no line, row or audio pointer")
         return
@@ -404,7 +438,10 @@ def extracted(event: Event) -> None:
     parts += [f"{k}: <code>{esc(v)}</code>" for k, v in (("Place", event.place), ("UPI ID", event.vpa)) if v]
     for label, key in (("Target", "target_number"), ("IMEI", "imei"), ("IMSI", "imsi"),
                        ("First CGI", "first_cgi"), ("Tower Lat/Long", "first_lat_lon"),
-                       ("Call forwarding", "call_forwarding")):
+                       ("Call forwarding", "call_forwarding"), ("Table", "table"),
+                       ("Level", "level"), ("XML path", "xml_path"), ("JSON path", "json_path"),
+                       ("Parent archive", "archive_parent_evidence_id"),
+                       ("Archive member", "archive_member_path")):
         if event.meta.get(key):
             parts.append(f"{label}: <code>{esc(event.meta[key])}</code>")
     for c in event.claims:
@@ -434,6 +471,68 @@ def _email_view(path: Path, line: Optional[int], terms: Iterable[str] = ()) -> N
     lines = read_text(path).splitlines()
     target = line if line and line <= len(lines) else 1
     show(_lines_view(lines, target, None, context=40, terms=terms, all_lines=True))
+
+
+def _pdf_view(event: Event, path: Path) -> None:
+    from modules.ingestion.readers.pdf_file import pdf_preview
+
+    target_page = int(event.meta.get("page") or 1)
+    prev = pdf_preview(path, start_page=target_page, max_pages=1)
+    if prev["metadata"]:
+        st.caption("PDF metadata: " + " | ".join(f"{k}: {v}" for k, v in list(prev["metadata"].items())[:6]))
+    for p in prev["pages"]:
+        st.caption(f"Page {p['page']} of {prev['total_pages']}")
+        st.code(p["text"][:15_000], language=None)
+
+
+def _docx_view(event: Event, path: Path) -> None:
+    from modules.ingestion.readers.docx_file import docx_preview
+
+    prev = docx_preview(path, max_paragraphs=40, max_tables=5)
+    if prev["metadata"]:
+        st.caption("DOCX metadata: " + " | ".join(f"{k}: {v}" for k, v in prev["metadata"].items()))
+    show(f"<div class='ss-src'><span class='ln hit'><span class='no'>{esc(event.source.segment or 'docx')}</span>"
+         f"<span>{esc(event.text)}</span></span></div>")
+    st.caption(f"Document contains {prev['total_paragraphs']} paragraph(s) and {prev['total_tables']} table(s).")
+
+
+def _sqlite_view(event: Event, path: Path) -> None:
+    from modules.ingestion.readers.sqlite_file import sqlite_preview
+
+    tbl = event.meta.get("table")
+    offset = max(0, (event.source.row or 1) - 3)
+    prev = sqlite_preview(path, table=tbl, limit=10, offset=offset)
+    if prev["selected_table"] and prev["headers"]:
+        st.caption(f"Read-only SQLite table `{prev['selected_table']}` ({prev['total_rows']:,} total rows)")
+        rows_html = []
+        for idx, row in enumerate(prev["rows"], start=offset + 1):
+            mark = " class='hit'" if event.source.row == idx else ""
+            cells = "".join(f"<td>{esc(c)}</td>" for c in row)
+            rows_html.append(f"<tr{mark}><td>{idx}</td>{cells}</tr>")
+        show("<div class='ss-wrap'><table class='ss-table ss-rows'><thead><tr><th>row</th>"
+             + "".join(f"<th>{esc(h)}</th>" for h in prev["headers"]) + f"</tr></thead><tbody>{''.join(rows_html)}</tbody></table></div>")
+    else:
+        show(f"<div class='ss-src'><span class='ln hit'><span class='no'>sqlite</span><span>{esc(event.text)}</span></span></div>")
+
+
+def _zip_view(path: Path) -> None:
+    from modules.ingestion.readers.zip_file import zip_preview
+
+    prev = zip_preview(path)
+    st.caption(f"ZIP archive: {prev['total_members']} member(s), {prev['total_uncompressed_bytes']:,} bytes uncompressed")
+    if prev["members"]:
+        table(["Member path", "Size", "Modified", "Status"], [
+            [esc(m["path"]), f"{m['size_bytes']:,} B", esc(m["modified"]), esc(m["status"])]
+            for m in prev["members"][:50]
+        ])
+
+
+def _structured_text_view(event: Event, path: Path, terms: Iterable[str] = ()) -> None:
+    show(f"<div class='ss-src'><span class='ln hit'><span class='no'>{esc(event.source.segment or event.source_kind)}</span>"
+         f"<span>{underline(event.text, terms)}</span></span></div>")
+    raw = read_text(path)
+    with st.expander(f"Preview stored {event.source_kind.upper()} (bounded)"):
+        st.code(raw[:15_000], language=event.source_kind)
 
 
 def _audio_view(event: Event, path: Path, events: Iterable[Event]) -> None:

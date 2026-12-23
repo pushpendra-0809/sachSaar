@@ -148,7 +148,12 @@ class CaseView:
         timed = [e for e in self.events if e.time_utc]
         self.timed = timed
         self.moments = {id(e): instant(e.time_utc) for e in timed}
-        self.talk = [e for e in timed if (e.source_kind == "chat" and e.type == "message") or is_speech(e)]
+        self.talk = [
+            e for e in timed
+            if (e.source_kind == "chat" and e.type == "message")
+            or is_speech(e)
+            or (e.source_kind in ("text", "docx", "pdf") and e.claims)
+        ]
         self.holder_talk = [e for e in self.talk if self.holder and e.sender == self.holder and not e.is_forwarded]
         self.sms = [e for e in timed if e.source_kind == "sms"]
         self.debits = [e for e in self.sms if e.type == "payment_debit"]
@@ -302,8 +307,10 @@ def otp_then_debit(case: CaseView) -> Iterator[Finding]:
 
 
 def needs_a_time(e: Event) -> bool:
-    """A photo, a PDF page or text seen in a video often carries no time. It stays in the undated list, without a flag."""
-    return e.source_kind not in ("image", "pdf", "video") or is_speech(e)
+    """Documents, structured exports and photos often carry no timestamp per item. Keep them undated without a flag."""
+    return e.source_kind not in (
+        "image", "pdf", "video", "docx", "xml", "sql", "sqlite", "json", "text", "zip", "log",
+    ) or is_speech(e)
 
 
 def missing_time(case: CaseView) -> Iterator[Finding]:
@@ -417,10 +424,10 @@ def call_time(case: CaseView) -> Iterator[Finding]:
 
 
 def file_dates(case: CaseView) -> Iterator[Finding]:
-    """R10: a file that was modified before it was created."""
+    """R10: a file or document whose metadata says it was modified before it was created."""
     for e in case.events:
         created, modified = e.meta.get("created_utc"), e.meta.get("modified_utc")
-        if e.source_kind != "file_meta" or not created or not modified:
+        if e.type != "file_created" or not created or not modified:
             continue
         try:
             earlier = instant(modified) < instant(created)

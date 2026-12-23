@@ -41,8 +41,17 @@ class Down(RuntimeError):
     """macOS reads no picture at all at the moment."""
 
 
-@lru_cache(maxsize=1)
-def available() -> bool:
+def _tesseract_available() -> bool:
+    try:
+        import shutil
+        import pytesseract  # noqa: F401
+
+        return bool(shutil.which("tesseract"))
+    except ImportError:
+        return False
+
+
+def _vision_available() -> bool:
     try:
         import Vision  # noqa: F401
         import objc  # noqa: F401
@@ -51,11 +60,32 @@ def available() -> bool:
         return False
 
 
+@lru_cache(maxsize=1)
+def available() -> bool:
+    return _vision_available() or _tesseract_available()
+
+
+def _read_tesseract(source: Union[Path, "Image.Image"]) -> list[dict]:
+    import pytesseract
+    from PIL import Image
+
+    img = Image.open(source) if isinstance(source, Path) else source
+    text = pytesseract.image_to_string(img)
+    out = []
+    for ln in text.splitlines():
+        cleaned = ln.strip()
+        if cleaned:
+            out.append({"text": cleaned, "confidence": 0.75, "box": [0, 0, img.width, img.height]})
+    return out
+
+
 def read(source: Union[Path, "Image.Image"], width: int, height: int) -> list[dict]:
     """[{text, confidence, box: [x, y, width, height] in pixels from the top left}], top to bottom."""
     global _down_until
     if time.time() < _down_until:
         raise Down(DOWN)
+    if _tesseract_available() and not _vision_available():
+        return _read_tesseract(source)
     if isinstance(source, Path):
         given: Union[str, bytes] = str(source)
     else:

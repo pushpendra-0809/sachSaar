@@ -14,21 +14,38 @@ from pathlib import PurePath
 
 from pydantic import ValidationError
 
+from modules.ingestion.readers.docx_file import validate_docx_bytes
+from modules.ingestion.readers.json_file import load_json_document
+from modules.ingestion.readers.pdf_file import validate_pdf_bytes
+from modules.ingestion.readers.sql_file import looks_like_sql
+from modules.ingestion.readers.sqlite_file import validate_sqlite_bytes
+from modules.ingestion.readers.text_file import detect_txt_structure
+from modules.ingestion.readers.xml_file import UnsafeXmlError, validate_xml_bytes
+from modules.ingestion.readers.zip_file import UnsafeZipError, inspect_zip_bytes
 from modules.timeline.time_normalizer import zone
 from ui.contracts.schemas import CaseSettings, SourceMeta
 from ui.ingestion.csv_parser import EXCEL_EXTENSIONS, excel_to_csv, normalize_cdr
 
 ALLOWED = {
-    ".txt": "chat",
+    ".txt": "text",
+    ".log": "log",
     ".csv": "csv",
     ".xlsx": "excel",
     ".xls": "excel",
     ".eml": "email",
     ".wav": "audio",
     ".mp3": "audio",
-    ".json": "case_notes",
+    ".json": "json",
+    ".xml": "xml",
+    ".sql": "sql",
+    ".sqlite": "sqlite",
+    ".sqlite3": "sqlite",
+    ".db": "sqlite",
+    ".zip": "zip",
+    ".pdf": "pdf",
+    ".docx": "docx",
 }
-TEXT_TYPES = {".txt", ".csv", ".eml", ".json"}
+SQLITE_EXTENSIONS = {".sqlite", ".sqlite3", ".db"}
 CSV_KINDS = {
     "sms": {"body"},
     "call_log": {"number", "direction", "duration_s"},
@@ -77,6 +94,10 @@ def _is_mp3(data: bytes) -> bool:
     if data[:3] == b"ID3":
         return True
     return len(data) > 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
+
+
+def _is_zip_magic(data: bytes) -> bool:
+    return data[:4] in (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 
 
 def _is_xlsx(data: bytes) -> bool:
@@ -133,6 +154,7 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> ValidatedFile
     if size > max_bytes:
         raise ValidationFailed(f"The file is {size / 1_048_576:.1f} MB; the limit is {max_bytes / 1_048_576:.0f} MB.")
 
+    # Binary formats validated strictly by real magic bytes & structure
     if ext == ".wav":
         if not _is_wav(data):
             raise ValidationFailed("The file is named .wav but is not a WAV recording.")
@@ -151,19 +173,63 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> ValidatedFile
         except Exception as err:
             raise ValidationFailed(f"The Excel file could not be read: {err}") from err
         return ValidatedFile(name, ext, ext.lstrip("."), detect_csv_kind(csv_text, "Excel"), "evidence", size)
+    if ext == ".pdf":
+        try:
+            validate_pdf_bytes(data)
+        except ValueError as err:
+            raise ValidationFailed(str(err)) from err
+        return ValidatedFile(name, ext, "pdf", "pdf", "evidence", size)
+    if ext == ".docx":
+        if not _is_xlsx(data):
+            raise ValidationFailed("The file is named .docx but is not a valid Word document.")
+        try:
+            validate_docx_bytes(data)
+        except ValueError as err:
+            raise ValidationFailed(str(err)) from err
+        return ValidatedFile(name, ext, "docx", "docx", "evidence", size)
+    if ext in SQLITE_EXTENSIONS:
+        try:
+            validate_sqlite_bytes(data)
+        except ValueError as err:
+            raise ValidationFailed(str(err)) from err
+        return ValidatedFile(name, ext, ext.lstrip("."), "sqlite", "evidence", size)
+    if ext == ".zip":
+        if not _is_zip_magic(data):
+            raise ValidationFailed("The file is named .zip but is not a valid ZIP archive.")
+        try:
+            inspect_zip_bytes(
+                data,
+                max_total_bytes=max(max_bytes * 4, 200 * 1024 * 1024),
+                max_single_bytes=max_bytes,
+                extract_data=False,
+            )
+        except UnsafeZipError as err:
+            raise ValidationFailed(str(err)) from err
+        return ValidatedFile(name, ext, "zip", "zip", "evidence", size)
+    if ext == ".xml":
+        _decode_text(data)
+        try:
+            validate_xml_bytes(data)
+        except UnsafeXmlError as err:
+            raise ValidationFailed(str(err)) from err
+        return ValidatedFile(name, ext, "xml", "xml", "evidence", size)
 
+    # UTF-8 text-based formats
     text = _decode_text(data)
+    if not text.strip():
+        raise ValidationFailed("The file contains only whitespace.")
+
     if ext == ".json":
         try:
-            notes = json.loads(text)
+            parsed = load_json_document(data)
         except json.JSONDecodeError as err:
-            raise ValidationFailed("The case notes file is not valid JSON.") from err
-        if not isinstance(notes, dict) or not isinstance(notes.get("sources"), dict):
-            raise ValidationFailed("A .json upload must be case notes with a 'sources' object.")
-        if "planted" in notes or "traps" in notes:
+            raise ValidationFailed("The JSON file is not valid JSON.") from err
+        if isinstance(parsed, dict) and ("planted" in parsed or "traps" in parsed):
             raise ValidationFailed("This looks like a ground-truth answer key. It must never be uploaded as evidence.")
-        _check_case_notes(notes)
-        return ValidatedFile(name, ext, "json", None, "case_notes", size)
+        if isinstance(parsed, dict) and isinstance(parsed.get("sources"), dict):
+            _check_case_notes(parsed)
+            return ValidatedFile(name, ext, "json", None, "case_notes", size)
+        return ValidatedFile(name, ext, "json", "json", "evidence", size)
     if ext == ".csv":
         return ValidatedFile(name, ext, "csv", detect_csv_kind(normalize_cdr(text)), "evidence", size)
     if ext == ".eml":
@@ -171,7 +237,13 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> ValidatedFile
         if not (msg.get("From") or msg.get("Subject") or msg.get("Date")):
             raise ValidationFailed("The .eml file has no From, Subject or Date header.")
         return ValidatedFile(name, ext, "eml", "email", "evidence", size)
-    lines = [l for l in text.splitlines() if l.strip()]
-    if not lines or not any(CHAT_LINE.match(l) for l in lines[:50]):
-        raise ValidationFailed("The .txt file does not look like a chat export (no dated message lines found).")
-    return ValidatedFile(name, ext, "txt", "chat", "evidence", size)
+    if ext == ".sql":
+        if not looks_like_sql(text):
+            raise ValidationFailed("The .sql file does not contain recognizable SQL statements (CREATE, INSERT, etc.).")
+        return ValidatedFile(name, ext, "sql", "sql", "evidence", size)
+    if ext == ".log":
+        return ValidatedFile(name, ext, "log", "log", "evidence", size)
+
+    # .txt: recognize existing structured chat/email exports, otherwise accept as plain text evidence
+    detected_kind = detect_txt_structure(text)
+    return ValidatedFile(name, ext, "txt", detected_kind, "evidence", size)

@@ -105,7 +105,9 @@ def regex_claims(ev: Event) -> list[Claim]:
 
 
 def add_claims(events: list[Event]) -> None:
-    """Fill in claims for everything people say: chat messages and call segments."""
+    """Fill in claims for everything people say: chat messages, call segments, and text/document lines."""
     for e in events:
-        if (e.source_kind == "chat" and e.type == "message") or e.source_kind == "audio":
+        if ((e.source_kind == "chat" and e.type == "message")
+                or e.source_kind == "audio"
+                or (e.source_kind in ("text", "docx", "pdf") and e.type in ("text_line", "document_paragraph", "document_line"))):
             e.claims = regex_claims(e)

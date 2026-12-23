@@ -221,4 +221,5 @@ def test_a_font_that_cannot_be_embedded_never_stops_the_report(new_case, pdf_tex
     monkeypatch.setattr(report, "RUPEE_FONTS", ["/System/Library/Fonts/Geneva.ttf", "/no/such/font.ttf"])
     assert report._rupee_font() is None
     out = report.write_pdf(case_with(new_case, "12/03/26, 10:42 am - A: ₹5,000 भेज दिए\n".encode()), "pytest")
-    assert out.read_bytes()[:4] == b"%PDF" and any("\u25a15,000 भेज दिए" in t for t in pdf_text)
+    expected = "₹5,000 भेज दिए" if ord(report.RUPEE) in report._font()[1] else "\u25a15,000 भेज दिए"
+    assert out.read_bytes()[:4] == b"%PDF" and any(expected in t for t in pdf_text)

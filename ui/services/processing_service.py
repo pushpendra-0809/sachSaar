@@ -11,6 +11,18 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from modules.ingestion.readers.common import ParseContext as CoreParseContext
+from modules.ingestion.readers.docx_file import parse_docx
+from modules.ingestion.readers.json_file import parse_json_evidence
+from modules.ingestion.readers.log_file import parse_log
+from modules.ingestion.readers.pdf_file import parse_pdf
+from modules.ingestion.readers.redaction import redact_pii
+from modules.ingestion.readers.sql_file import parse_sql
+from modules.ingestion.readers.sqlite_file import parse_sqlite
+from modules.ingestion.readers.text_file import parse_text
+from modules.ingestion.readers.xml_file import parse_xml
+from modules.ingestion.readers.zip_file import parse_zip
+from modules.timeline.models import CaseSettings as CoreCaseSettings, SourceMeta as CoreSourceMeta
 from ui.services.engine import run_rules
 from modules.timeline.timeline import build_timeline
 from ui.config import get_settings
@@ -27,8 +39,38 @@ from ui.services.case_service import case_settings
 from ui.transcription.engine import get_transcript
 from ui.transcription.segments import transcript_to_events
 
-PARSERS = {"chat": parse_chat, "sms": parse_sms, "call_log": parse_call_log,
-           "file_meta": parse_file_meta, "email": parse_email}
+
+def _adapt(reader):
+    def _run(ctx: ParseContext) -> list[Event]:
+        core_ctx = CoreParseContext(
+            case_id=ctx.case_id,
+            evidence_id=ctx.evidence_id,
+            display_name=ctx.display_name,
+            path=ctx.path,
+            meta=CoreSourceMeta.model_validate(ctx.meta.model_dump(include={"kind", "timezone", "timezone_confirmed", "date_order", "recording_start"})),
+            settings=CoreCaseSettings.model_validate(ctx.settings.model_dump()),
+            log=ctx.log,
+        )
+        return [Event.model_validate(e.model_dump(mode="json")) for e in reader(core_ctx)]
+    return _run
+
+
+PARSERS = {
+    "chat": parse_chat,
+    "sms": parse_sms,
+    "call_log": parse_call_log,
+    "file_meta": parse_file_meta,
+    "email": parse_email,
+    "xml": _adapt(parse_xml),
+    "sql": _adapt(parse_sql),
+    "sqlite": _adapt(parse_sqlite),
+    "zip": _adapt(parse_zip),
+    "log": _adapt(parse_log),
+    "text": _adapt(parse_text),
+    "json": _adapt(parse_json_evidence),
+    "pdf": _adapt(parse_pdf),
+    "docx": _adapt(parse_docx),
+}
 
 
 @dataclass
@@ -86,10 +128,19 @@ def process_case(case_id: str, actor: str, extractor: str = "regex") -> RunResul
             else:
                 new = PARSERS[meta.kind](ctx)
         except Exception as err:  # a malformed file must not stop the case
+            safe_err = redact_pii(f"{err.__class__.__name__}: {err}")
             failures.append({"evidence_id": ev.evidence_id, "file": ev.original_filename,
-                             "error": f"{err.__class__.__name__}: {err}"})
+                             "error": safe_err})
             log.append(f"{ev.original_filename}: parse failed ({err.__class__.__name__})")
             continue
+        # Preserve archive parent provenance on events extracted from ZIP members
+        parent_id = (ev.provenance or {}).get("archive_parent_evidence_id")
+        if parent_id:
+            member_path = (ev.provenance or {}).get("archive_member_path", "")
+            for item in new:
+                item.meta["archive_parent_evidence_id"] = parent_id
+                if member_path:
+                    item.meta["archive_member_path"] = member_path
         log.append(f"{ev.original_filename}: {len(new)} events")
         events += new
 

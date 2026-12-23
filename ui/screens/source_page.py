@@ -90,6 +90,77 @@ def _browse(case_id: str) -> None:
     if ev.detected_type in ("wav", "mp3"):
         st.audio(path.read_bytes(), format="audio/wav" if ev.detected_type == "wav" else "audio/mpeg")
     elif ev.detected_type in ("xlsx", "xls"):
-        st.code(table_text(path), language=None, line_numbers=True)
+        st.code(table_text(path)[:50_000], language=None, line_numbers=True)
+    elif ev.detected_type == "pdf":
+        from modules.ingestion.readers.pdf_file import pdf_preview
+
+        prev = pdf_preview(path, start_page=1, max_pages=10)
+        if prev["metadata"]:
+            st.caption("PDF metadata: " + " | ".join(f"{k}: {v}" for k, v in prev["metadata"].items()))
+        page_num = 1
+        if prev["total_pages"] > 10:
+            page_num = int(st.number_input("Start page", min_value=1, max_value=prev["total_pages"], value=1, step=1, key=f"pdf_pg_{ev.evidence_id}"))
+            prev = pdf_preview(path, start_page=page_num, max_pages=10)
+        for p in prev["pages"]:
+            with st.expander(f"Page {p['page']} of {prev['total_pages']}", expanded=p["page"] == page_num):
+                st.code(p["text"][:20_000], language=None)
+    elif ev.detected_type == "docx":
+        from modules.ingestion.readers.docx_file import docx_preview
+
+        prev = docx_preview(path)
+        if prev["metadata"]:
+            st.caption("DOCX metadata: " + " | ".join(f"{k}: {v}" for k, v in prev["metadata"].items()))
+        st.caption(f"{prev['total_paragraphs']} paragraph(s), {prev['total_tables']} table(s)")
+        body = "\n\n".join(f"[{p['index']}] ({p['style']}) {p['text']}" if p["style"] else f"[{p['index']}] {p['text']}" for p in prev["paragraphs"])
+        st.code(body[:30_000], language=None)
+        for tbl in prev["tables"]:
+            with st.expander(f"Table {tbl['table']} ({tbl['total_rows']} rows)"):
+                st.dataframe(tbl["rows"], use_container_width=True)
+    elif ev.detected_type in ("sqlite", "sqlite3", "db"):
+        from modules.ingestion.readers.sqlite_file import sqlite_preview
+
+        prev = sqlite_preview(path, limit=50)
+        table_names = [t["table"] for t in prev["tables"]]
+        if not table_names:
+            info("No user tables found in this SQLite database.")
+        else:
+            st.caption("Tables (read-only): " + ", ".join(f"{t['table']} ({t['rows']:,} rows)" for t in prev["tables"]))
+            chosen = st.selectbox("Inspect table", table_names, key=f"sq_tbl_{ev.evidence_id}")
+            t_info = next(t for t in prev["tables"] if t["table"] == chosen)
+            pages = max(1, (t_info["rows"] + 49) // 50)
+            pg = int(st.number_input("Page (50 rows/page)", min_value=1, max_value=pages, value=1, step=1, key=f"sq_pg_{ev.evidence_id}")) if pages > 1 else 1
+            view = sqlite_preview(path, table=chosen, limit=50, offset=(pg - 1) * 50)
+            st.caption("Schema: " + ", ".join(t_info["columns"]))
+            st.dataframe(
+                [dict(zip(view["headers"], r)) for r in view["rows"]],
+                use_container_width=True,
+            )
+    elif ev.detected_type == "zip":
+        from modules.ingestion.readers.zip_file import zip_preview
+
+        prev = zip_preview(path)
+        st.caption(f"{prev['total_members']} member(s), {prev['total_uncompressed_bytes']:,} bytes uncompressed, {prev['encrypted_count']} encrypted")
+        st.dataframe(prev["members"], use_container_width=True)
+    elif ev.detected_type == "xml":
+        from modules.ingestion.readers.xml_file import xml_preview
+
+        prev = xml_preview(path)
+        st.caption(f"Root <{prev['root_tag']}> · children: {prev['child_tag_counts']}" + (" (preview truncated)" if prev["truncated"] else ""))
+        st.code(prev["text"], language="xml", line_numbers=True)
+    elif ev.detected_type == "sql":
+        from modules.ingestion.readers.sql_file import sql_preview
+
+        prev = sql_preview(path)
+        st.caption(f"Read-only static SQL preview · tables: {list(prev['tables'])} · INSERT rows: {prev['insert_counts']}")
+        st.code(prev["text"], language="sql", line_numbers=True)
+    elif ev.detected_type == "json":
+        from modules.ingestion.readers.json_file import json_preview
+
+        prev = json_preview(path)
+        st.caption(f"JSON {prev['top_type']} ({prev['item_count']} top-level item(s))" + (" (preview truncated)" if prev["truncated"] else ""))
+        st.code(prev["text"], language="json", line_numbers=True)
     else:
-        st.code(read_text(path), language=None, line_numbers=True)
+        txt = read_text(path)
+        if len(txt) > 50_000:
+            st.caption(f"Showing first 50,000 of {len(txt):,} characters.")
+        st.code(txt[:50_000], language=None, line_numbers=True)

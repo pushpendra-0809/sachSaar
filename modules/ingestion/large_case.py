@@ -43,18 +43,40 @@ from modules.ingestion.metadata import REPO_ROOT, build_evidence_metadata, metad
 from modules.ingestion.readers import image_file, media, ocr, pdf_file
 from modules.ingestion.readers.chat import iter_chat
 from modules.ingestion.readers.common import ParseContext, detect_language
+from modules.ingestion.readers.docx_file import parse_docx
 from modules.ingestion.readers.email_file import parse_email
+from modules.ingestion.readers.json_file import parse_json_evidence
+from modules.ingestion.readers.log_file import parse_log
+from modules.ingestion.readers.sql_file import parse_sql
+from modules.ingestion.readers.sqlite_file import parse_sqlite
 from modules.ingestion.readers.tables import iter_call_log, iter_file_meta, iter_sms
+from modules.ingestion.readers.text_file import parse_text
+from modules.ingestion.readers.xml_file import parse_xml
+from modules.ingestion.readers.zip_file import parse_zip
 from modules.timeline.models import AsrSignals, CaseSettings, Event, SourceMeta, SourceRef
 from modules.timeline.time_normalizer import TABLE_FORMATS, from_aware, parse_local
 from modules.timeline.timeline import SANITY_DAYS
 from modules.timeline.transcript_events import uncertainty
 
 TEXT = {"chat": iter_chat, "sms": iter_sms, "call_log": iter_call_log, "file_meta": iter_file_meta}
+STRUCTURED = {
+    "xml": parse_xml,
+    "sql": parse_sql,
+    "sqlite": parse_sqlite,
+    "zip": parse_zip,
+    "log": parse_log,
+    "text": parse_text,
+    "json": parse_json_evidence,
+    "docx": parse_docx,
+}
 IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".tif", ".tiff", ".bmp", ".gif"}
 SOUND = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".amr", ".wma"}
 VIDEO = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm"}
-PRIORITY = {"chat": 1, "sms": 1, "call_log": 1, "file_meta": 1, "email": 2, "pdf": 3, "image": 4, "audio": 5, "video": 6}
+PRIORITY = {
+    "chat": 1, "sms": 1, "call_log": 1, "file_meta": 1,
+    "email": 2, "xml": 2, "sql": 2, "sqlite": 2, "log": 2, "text": 2, "json": 2, "zip": 2, "docx": 2,
+    "pdf": 3, "image": 4, "audio": 5, "video": 6,
+}
 ANSWER_KEYS = {"ground_truth.json"}  # never opened
 NOTES = "case_notes.json"
 BATCH = 2000
@@ -246,7 +268,9 @@ class Worker:
             given = dict((self.notes.get("sources") or {}).get(Path(f["name"]).name) or {})
             ctx = ParseContext(self.store.case_id, f["evidence_id"], f["name"], path, meta_from(given, f["kind"], self.notes), self.settings)
             f = self.store.file(fid)
-            {"email": self.email, "pdf": self.pdf, "image": self.image, "audio": self.audio, "video": self.video}.get(f["kind"], self.text)(f, ctx)
+            {"email": self.email, "pdf": self.pdf, "image": self.image, "audio": self.audio, "video": self.video}.get(
+                f["kind"], self.structured if f["kind"] in STRUCTURED else self.text
+            )(f, ctx)
             self.store.note(fid, *ctx.log)
             made = self.store.file(fid)["events"]
             self.store.set_file(fid, state="done", stage="", **({} if made else {"error": "no records recognised"}))
@@ -277,6 +301,11 @@ class Worker:
         if f["size"] > BIG_EMAIL:
             raise ValueError(f"an e-mail of {f['size'] / 1e6:.0f} MB; only those up to {BIG_EMAIL / 1e6:.0f} MB are read")
         self.store.add_part(f["file_id"], "email", 0, [self.ready(e) for e in parse_email(ctx)], done=1, total=1)
+
+    def structured(self, f, ctx: ParseContext) -> None:
+        self.store.set_file(f["file_id"], stage="reading", total=1)
+        events = STRUCTURED[ctx.meta.kind](ctx)
+        self.store.add_part(f["file_id"], ctx.meta.kind, 0, [self.ready(e) for e in events], done=1, total=1)
 
     def pdf(self, f, ctx: ParseContext) -> None:
         pages = pdf_file.page_count(ctx.path)

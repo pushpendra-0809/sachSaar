@@ -17,10 +17,18 @@ from ui.screens.state import choice, remember, require_case, reviewer
 from ui.screens.timeline_view import day_groups, timeline_markup
 
 # Validated for colour-vision deficiency on the dark chart surface (dataviz dark slots). Each kind also has its own marker shape and lane.
-KIND_COLORS = {"chat": "#4C718D", "sms": "#946020", "email": "#367451", "audio": "#7A5A1A",
-               "call_log": "#A33D3D", "file_meta": "#4A5A67"}
-KIND_SYMBOLS = {"chat": "circle", "sms": "square", "email": "diamond", "audio": "triangle-up",
-                "call_log": "pentagon", "file_meta": "hexagon"}
+KIND_COLORS = {
+    "chat": "#4C718D", "sms": "#946020", "email": "#367451", "audio": "#7A5A1A",
+    "call_log": "#A33D3D", "file_meta": "#4A5A67",
+    "pdf": "#6B4E71", "docx": "#2E5A88", "xml": "#5B6F4A", "sql": "#7B4B2A",
+    "sqlite": "#3B6E6C", "zip": "#6C5B7B", "log": "#8C564B", "text": "#52606D", "json": "#3D7068",
+}
+KIND_SYMBOLS = {
+    "chat": "circle", "sms": "square", "email": "diamond", "audio": "triangle-up",
+    "call_log": "pentagon", "file_meta": "hexagon",
+    "pdf": "square", "docx": "diamond", "xml": "triangle-down", "sql": "hexagon",
+    "sqlite": "hexagon2", "zip": "star", "log": "circle", "text": "square", "json": "diamond",
+}
 CHART = dict(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
              font=dict(family="IBM Plex Sans, Segoe UI, sans-serif", color="#4A5A67", size=11),
              hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#D5DDE3", font=dict(color="#1A232B", size=12)))

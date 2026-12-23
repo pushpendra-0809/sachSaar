@@ -85,7 +85,9 @@ def build_report(case_id: str, actor: str) -> dict:
                       "type": e.detected_type, "bytes": e.size_bytes, "sha256": e.sha256,
                       "integrity_ok_at_export": integrity[e.evidence_id],
                       "uploaded_at_utc": e.uploaded_at.isoformat(timespec="seconds"), "uploaded_by": e.uploaded_by,
-                      "source_details": e.source_meta} for e in evidence],
+                      "source_details": e.source_meta,
+                      "archive_parent_evidence_id": (e.provenance or {}).get("archive_parent_evidence_id"),
+                      "archive_member_path": (e.provenance or {}).get("archive_member_path")} for e in evidence],
         "processing": None if run is None else {
             "run_id": run.run_id, "status": run.status, "started_at_utc": run.started_at.isoformat(timespec="seconds"),
             "extractor": (run.engine_info or {}).get("extractor"),
@@ -130,6 +132,7 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "C:/Windows/Fonts/Nirmala.ttf",
+    "C:/Windows/Fonts/Nirmala.ttc",
 ]
 
 
@@ -395,8 +398,16 @@ def write_pdf(case_id: str, actor: str, include_timeline: bool = True, reviewed_
 
 
 def _label(src: dict) -> str:
+    if src.get("line") and src.get("segment"):
+        return f"{src['file']} {src['segment']} (line {src['line']})"
     if src.get("line"):
         return f"{src['file']} line {src['line']}"
+    if src.get("row") and src.get("segment"):
+        return f"{src['file']} {src['segment']} (row {src['row']})"
     if src.get("row"):
         return f"{src['file']} row {src['row']}"
-    return f"{src['file']} {src.get('audio_start', 0):.1f}s to {src.get('audio_end', 0):.1f}s"
+    if src.get("audio_start") is not None:
+        return f"{src['file']} {src['audio_start']:.1f}s to {(src.get('audio_end') or src['audio_start']):.1f}s"
+    if src.get("segment"):
+        return f"{src['file']} {src['segment']}"
+    return src.get("file", "")

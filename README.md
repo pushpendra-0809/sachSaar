@@ -6,11 +6,12 @@ SachSaar is a prototype designed to organise synthetic digital evidence, extract
 
 ## Core Features
 
-- Hindi/Hinglish audio transcription
+- Hindi/Hinglish audio transcription (local GPU AI4Bharat IndicConformer & Faster-Whisper)
+- Multi-format forensic evidence ingestion (`.txt`, `.log`, `.csv`, `.xlsx`/`.xls`, `.eml`, `.json`, `.xml`, `.sql`, `.sqlite`/`.sqlite3`/`.db`, `.zip`, `.pdf`, `.docx`, `.wav`, `.mp3`) with real magic/content validation, XXE/ZIP-bomb/path-traversal protection, read-only SQLite access, and static (non-executing) SQL dump parsing
 - Structured event extraction
 - Unified evidence timeline
-- Contradiction and anomaly detection
-- Source-linked findings
+- Contradiction and anomaly detection (including telecom CDR anomaly rules)
+- Source-linked findings with archive chain-of-custody
 - Human review of AI-generated flags
 - SHA-256 evidence integrity verification
 
