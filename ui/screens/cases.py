@@ -11,7 +11,7 @@ from ui.contracts.schemas import CaseSettings
 from ui.db import repo
 from ui.services import case_service
 from ui.screens.components import CASE_STATUS, PROCESSING, case_banner, empty, esc, info, page_header, table, when
-from ui.screens.state import current_case_id, go, reviewer, set_case
+from ui.screens.state import current_case_id, go, reviewer, set_case, visible_cases
 
 
 def render() -> None:
@@ -32,7 +32,7 @@ def render() -> None:
                         st.success(f"Created {row.case_id}. Add evidence next.")
                         go("Evidence")
 
-    cases = repo.list_cases()
+    cases = visible_cases()
     if not cases:
         empty("No cases yet", "Create one above, or load the synthetic demo cases from Settings.")
         return

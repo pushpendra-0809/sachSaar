@@ -20,7 +20,7 @@ def test_findings_can_be_opened_one_after_another(demo):
 
 def test_cases_can_be_switched_one_after_another(demo):
     order = [demo["case_b"], demo["case_c"], demo["case_d"], demo["case_a"]]
-    at = page("Dashboard", demo["case_a"])
+    at = page("Dashboard", demo["case_a"], show_samples=True)
     opened = []
     for cid in order:
         box(at.selectbox, "Current case").set_value(cid).run()

@@ -5,7 +5,7 @@ from test_product_ui import page, screen
 
 
 def test_dashboard_case_rows_open_the_case(demo):
-    at = page("Dashboard", demo["case_a"])
+    at = page("Dashboard", demo["case_a"], show_samples=True)
     assert not at.exception and not at.dataframe or all(d.key != "dash_cases" for d in at.dataframe)
     next(b for b in at.button if b.key == f"case_open_{demo['case_c']}").click().run()
     assert (at.session_state["nav"], at.session_state["case_id"]) == ("Investigation", demo["case_c"])

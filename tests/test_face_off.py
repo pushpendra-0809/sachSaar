@@ -60,7 +60,7 @@ def test_investigation_shows_the_facts_and_still_the_full_reason(demo):
 
 
 def test_dashboard_opens_a_contradiction(demo):
-    at = page("Dashboard", demo["case_a"])
+    at = page("Dashboard", demo["case_a"], show_samples=True)
     assert "Rs 1,50,000.00" in screen(at)
     flag = next(f for f in repo.load_flags(demo["case_b"]) if f.subtype == "amount_mismatch")
     next(b for b in at.button if b.key == f"dash_{flag.flag_key}").click().run()

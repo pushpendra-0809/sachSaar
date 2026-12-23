@@ -17,7 +17,7 @@ from ui.db import repo  # noqa: E402
 from ui.db.session import check_database, database_location  # noqa: E402
 from ui.screens import cases, dashboard, evidence, large_case, reports, review_center, settings_page, source_page, triage, workspace  # noqa: E402
 from ui.screens.components import access_label, LOGO, PROCESSING, esc, load_css, page_header, show, tab_icon  # noqa: E402
-from ui.screens.state import choice, current_case_id, reviewer, set_case  # noqa: E402
+from ui.screens.state import choice, current_case_id, is_sample, reviewer, set_case, visible_cases  # noqa: E402
 
 PAGES = {
     "Dashboard": dashboard.render,
@@ -31,6 +31,12 @@ PAGES = {
     "Reports": reports.render,
     "Settings": settings_page.render,
 }
+
+
+def _samples_toggled() -> None:
+    """Hiding the demo cases also closes one that is open, so every page goes back to the user's own case."""
+    if not st.session_state["show_samples"] and is_sample(current_case_id() or ""):
+        set_case(None)
 
 
 def _system_status() -> None:
@@ -88,8 +94,13 @@ def main() -> None:
     if demo:
         _demo_cases()
     with st.sidebar:
-        cases_ = repo.list_cases(include_archived=False)
+        cases_ = visible_cases(include_archived=False)
         cur = current_case_id()
+        if not cur:  # a new or reloaded page opens the newest case made here, else the first demo case
+            own = [c.case_id for c in cases_ if not is_sample(c.case_id)]
+            cur = own[-1] if own else None
+            if cur:
+                set_case(cur)
         if cur and all(c.case_id != cur for c in cases_):
             cases_ = cases_ + [repo.get_case(cur)]
         ids = [c.case_id for c in cases_]
@@ -100,6 +111,9 @@ def main() -> None:
                                 format_func=labels.get)
             if pick != cur:
                 set_case(pick)
+        stored = [is_sample(c.case_id) for c in repo.list_cases(include_archived=False)]
+        if not demo and any(stored) and not all(stored):
+            st.toggle("Show demo cases", key="show_samples", on_change=_samples_toggled)
         if "_goto" in st.session_state:
             st.session_state["nav"] = st.session_state.pop("_goto")
         page = st.radio("Go to", list(PAGES), key="nav", label_visibility="collapsed", width="stretch")
