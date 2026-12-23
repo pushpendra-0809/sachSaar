@@ -95,7 +95,8 @@ def _disagreements(found: list) -> None:
             _open(case, flag)
     rest = found[1:12]
     if rest:
-        st.subheader(f"More findings ({len(found) - 1})")
+        total = len(found) - 1
+        st.subheader(f"More findings ({total if len(rest) == total else f'{len(rest)} of {total}'})")
         with st.container(key="more_rows"):
             for case, flag, face, _ in rest:
                 with st.container(key=f"mrow_{flag.flag_key}"):

@@ -65,3 +65,15 @@ def test_unreadable_recording_does_not_blame_a_setting_that_is_on(empty_home, mo
     message = result.failures[0]["error"]
     assert "off" not in message and "run log" in message
     assert any("Invalid data found" in line for line in result.log)
+
+
+def test_dashboard_says_when_it_lists_only_some_findings(empty_home):
+    from ui.services import demo_service
+
+    folders = demo_service.bundled_cases()
+    for n, folder in enumerate([*folders, folders[0]]):
+        demo_service.load_case(folder, "pytest", case_id=f"FC_{n}")
+    at = _open("Dashboard")
+    rows = sum(b.label == "Review" for b in at.button)
+    heading = next(s.value for s in at.subheader if s.value.startswith("More findings"))
+    assert f"{rows} of " in heading, (heading, rows)
