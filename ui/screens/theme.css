@@ -305,7 +305,7 @@ section[data-testid="stSidebar"] [data-testid="stRadioGroup"] > div:is(:nth-chil
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ss-mrow .vals { font-size: .9rem; color: var(--label); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-mrow .vals { font-size: .9rem; color: var(--label); min-width: 0; overflow-wrap: anywhere; }
 .ss-mrow .vals i { font-style: normal; color: var(--red); font-weight: 600; margin: 0 .45rem; }
 .ss-crow .nums { display: flex; gap: 1.25rem; font-size: .7rem; color: var(--label-2); text-transform: uppercase; letter-spacing: .04em; }
 .ss-crow .nums span { display: flex; flex-direction: column; align-items: flex-end; }
@@ -690,6 +690,7 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
   .ss-act-row { grid-template-columns: auto auto; }
   .ss-act-row .what { grid-column: 1 / -1; }
   .ss-tl .ev summary { grid-template-columns: 4.4rem minmax(0, 1fr); }
+  .ss-tl .txt { grid-column: 1 / -1; }
   .ss-tl .mks { grid-column: 1 / -1; }
   .ss-fact { font-size: 1.85rem; }
 }

@@ -77,3 +77,11 @@ def test_dashboard_says_when_it_lists_only_some_findings(empty_home):
     rows = sum(b.label == "Review" for b in at.button)
     heading = next(s.value for s in at.subheader if s.value.startswith("More findings"))
     assert f"{rows} of " in heading, (heading, rows)
+
+
+def test_conflicting_values_and_timeline_text_are_not_cut_on_narrow_windows():
+    css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
+    values = next(line for line in css.splitlines() if line.startswith(".ss-mrow .vals {"))
+    assert "nowrap" not in values and "ellipsis" not in values
+    phone = css.split("@media (max-width: 760px)")[-1].split("@media")[0]
+    assert ".ss-tl .txt { grid-column: 1 / -1; }" in phone
