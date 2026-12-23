@@ -83,5 +83,7 @@ def test_conflicting_values_and_timeline_text_are_not_cut_on_narrow_windows():
     css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
     values = next(line for line in css.splitlines() if line.startswith(".ss-mrow .vals {"))
     assert "nowrap" not in values and "ellipsis" not in values
+    beside_sidebar = css.split("@media (max-width: 1100px)")[-1].split("@media")[0]  # the sidebar takes 280px of these
+    assert ".ss-mrow .vals { grid-column: 1 / -1; grid-row: 2; }" in beside_sidebar
     phone = css.split("@media (max-width: 760px)")[-1].split("@media")[0]
     assert ".ss-tl .txt { grid-column: 1 / -1; }" in phone
