@@ -11,7 +11,7 @@ from ui.review import audit
 from ui.services import demo_service
 from ui.transcription.engine import engine_available
 from ui.screens.activity import activity_markup
-from ui.screens.components import esc, info, page_header, show, table
+from ui.screens.components import empty, esc, info, page_header, show, table
 from ui.screens.state import reviewer
 
 
@@ -42,7 +42,11 @@ def render() -> None:
     info("Secrets are never shown. Only synthetic data may be sent to an external LLM.")
     st.subheader("Audit log")
     info("The latest 150 entries, newest first, with the detail exactly as recorded. The JSON report holds the whole log.")
-    show(activity_markup(audit.history(limit=150), full=True))
+    history = audit.history(limit=150)
+    if history:
+        show(activity_markup(history, full=True))
+    else:
+        empty("No entries yet", "Actions are recorded here as soon as a case is created or loaded.")
 
 
 def _load_demo() -> None:

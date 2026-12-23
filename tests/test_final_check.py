@@ -1,0 +1,89 @@
+"""One test per defect found in the final check of 23 Dec 2026."""
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = str(ROOT / "app.py")
+
+
+@pytest.fixture
+def empty_home(tmp_path, monkeypatch):
+    """A brand-new data folder: no cases and no audit entries."""
+    from ui.config import reset_settings_cache
+    from ui.db.session import reset_engines
+
+    monkeypatch.setenv("SACHSAAR_HOME", str(tmp_path))
+    reset_settings_cache()
+    reset_engines()
+    yield tmp_path
+    monkeypatch.undo()
+    reset_settings_cache()
+    reset_engines()
+
+
+def _open(page: str) -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["nav"] = page
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
+def test_settings_opens_on_an_empty_database(empty_home):
+    """First run: the audit log is empty, and Settings is where the demo cases are loaded from."""
+    assert any(b.label == "Load demo cases" for b in _open("Settings").button)
+
+
+def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monkeypatch):
+    """Case B's UPI ID comes from a transcript, which may be wrong; the list must not show it as a written record."""
+    from ui.config import reset_settings_cache
+    from ui.services import demo_service
+
+    monkeypatch.delenv("SACHSAAR_CACHE_DIR")  # use the saved speech recognition output that ships with the project
+    reset_settings_cache()
+    demo_service.load_case(next(f for f in demo_service.bundled_cases() if f.name == "case_b"), "pytest", case_id="FC_B")
+    row = next(h.proto.body for h in _open("Dashboard").get("html") if "ss-mrow" in h.proto.body and "OKI SISI" in h.proto.body)
+    assert "Heard on the call" in row
+
+
+def test_unreadable_recording_does_not_blame_a_setting_that_is_on(empty_home, monkeypatch):
+    from ui.config import reset_settings_cache
+    from ui.services import case_service, processing_service
+    from ui.transcription import engine
+
+    def cannot_decode(*args):
+        raise ValueError("Invalid data found when processing input")
+
+    monkeypatch.setenv("SACHSAAR_ASR_LIVE", "true")
+    reset_settings_cache()
+    monkeypatch.setattr(engine, "transcribe_live", cannot_decode)
+    cid = case_service.create_case("Broken audio", "", "pytest", synthetic=True).case_id
+    assert case_service.upload(cid, "broken.wav", b"RIFF\x00\x10\x00\x00WAVE" + b"\x07" * 500, "pytest").ok
+    result = processing_service.process_case(cid, "pytest")
+    message = result.failures[0]["error"]
+    assert "off" not in message and "run log" in message
+    assert any("Invalid data found" in line for line in result.log)
+
+
+def test_dashboard_says_when_it_lists_only_some_findings(empty_home):
+    from ui.services import demo_service
+
+    folders = demo_service.bundled_cases()
+    for n, folder in enumerate([*folders, folders[0]]):
+        demo_service.load_case(folder, "pytest", case_id=f"FC_{n}")
+    at = _open("Dashboard")
+    rows = sum(b.label == "Review" for b in at.button)
+    heading = next(s.value for s in at.subheader if s.value.startswith("More findings"))
+    assert f"{rows} of " in heading, (heading, rows)
+
+
+def test_conflicting_values_and_timeline_text_are_not_cut_on_narrow_windows():
+    css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
+    values = next(line for line in css.splitlines() if line.startswith(".ss-mrow .vals {"))
+    assert "nowrap" not in values and "ellipsis" not in values
+    beside_sidebar = css.split("@media (max-width: 1100px)")[-1].split("@media")[0]  # the sidebar takes 280px of these
+    assert ".ss-mrow .vals { grid-column: 1 / -1; grid-row: 2; }" in beside_sidebar
+    phone = css.split("@media (max-width: 760px)")[-1].split("@media")[0]
+    assert ".ss-tl .txt { grid-column: 1 / -1; }" in phone

@@ -458,7 +458,7 @@ button[data-testid="stSidebarCollapseButton"]:hover,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ss-mrow .vals { font-size: .9rem; color: var(--label); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-mrow .vals { font-size: .9rem; color: var(--label); min-width: 0; overflow-wrap: anywhere; }
 .ss-mrow .vals i { font-style: normal; color: var(--red); font-weight: 600; margin: 0 .45rem; }
 .ss-crow .nums { display: flex; gap: 1.25rem; font-size: .7rem; color: var(--label-2); text-transform: uppercase; letter-spacing: .04em; }
 .ss-crow .nums span { display: flex; flex-direction: column; align-items: flex-end; }
@@ -827,6 +827,8 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
 :is(.ss-act.tall, .ss-wrap, .ss-src) { scrollbar-width: thin; scrollbar-color: var(--fill) transparent; }
 
 @media (max-width: 1100px) {
+  .ss-mrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .ss-mrow .vals { grid-column: 1 / -1; grid-row: 2; }
   .ss-face, .ss-interp { grid-template-columns: 1fr; gap: .8rem; }
   :is(.ss-face, .ss-interp) > div:is(:first-child, :nth-child(2)) { grid-column: 1; }
   .ss-face > div:nth-child(2) { grid-row: 3; }
@@ -837,12 +839,11 @@ html, [data-testid="stMain"] { scroll-behavior: smooth; }
   .block-container { padding: 3rem 1rem 3rem; }
   .ss-versus { grid-template-columns: 1fr; }
   .ss-versus > div:last-child, .ss-versus i { grid-column: 1; grid-row: auto; text-align: left; }
-  .ss-mrow { grid-template-columns: minmax(0, 1fr) auto; }
-  .ss-mrow .vals { grid-column: 1 / -1; grid-row: 2; }
   .ss-crow .nums { display: none; }
   .ss-act-row { grid-template-columns: auto auto; }
   .ss-act-row .what { grid-column: 1 / -1; }
   .ss-tl .ev summary { grid-template-columns: 4.4rem minmax(0, 1fr); }
+  .ss-tl .txt { grid-column: 1 / -1; }
   .ss-tl .mks { grid-column: 1 / -1; }
   .ss-fact { font-size: 1.85rem; }
 }
