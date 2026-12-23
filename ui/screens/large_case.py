@@ -48,7 +48,7 @@ def render() -> None:
         info("Turned off in the public demo. Large cases run only on the investigator's own computer.")
         return
     cases = list_cases()
-    with st.expander("Start a new large case", expanded=not cases):
+    with st.expander("Start a new large case", expanded=True):
         _new(cases)
     if not cases:
         return
@@ -76,22 +76,35 @@ def _imported(case_id: str) -> float:
         return 0.0
 
 
-PICK_FOLDER = ["osascript", "-e", "activate", "-e", 'POSIX path of (choose folder with prompt "Choose the evidence folder")']
+PICK_ON_MAC = ["osascript", "-e", "activate", "-e", 'POSIX path of (choose folder with prompt "Choose the evidence folder")']
+PICK_ELSEWHERE = """import sys, tkinter
+from tkinter import filedialog
+root = tkinter.Tk()
+root.withdraw()
+root.attributes("-topmost", True)
+sys.stdout.buffer.write((filedialog.askdirectory(title="Choose the evidence folder") or "").encode("utf-8"))"""
+
+
+def _pick_folder(system: str) -> list[str]:
+    return PICK_ON_MAC if system == "darwin" else [sys.executable, "-c", PICK_ELSEWHERE]
 
 
 def _can_browse() -> bool:
-    """The window opens on the computer that runs SachSaar, so only offer it to someone sitting at that computer."""
-    return sys.platform == "darwin" and access_label(st.get_option("server.address") or "", st.context.headers.get("Host") or "")[1] == "on"
+    """The window opens on the computer that runs SachSaar, so only offer it to someone sitting at that computer.
+    For this computer Streamlit gives no IP address, or "::ffff:127.0.0.1" when started without --server.address."""
+    return st.context.ip_address in (None, "::ffff:127.0.0.1") and access_label("localhost", st.context.headers.get("Host") or "")[1] == "on"
 
 
 def _browse() -> None:
     try:
-        done = subprocess.run(PICK_FOLDER, capture_output=True, text=True, timeout=300)
+        done = subprocess.run(_pick_folder(sys.platform), capture_output=True, encoding="utf-8", timeout=300)
     except (OSError, subprocess.TimeoutExpired) as err:
         st.error(f"The folder window did not work ({err.__class__.__name__}). Paste the folder path instead.")
         return
     if done.returncode == 0:
-        st.session_state["large_folder"] = done.stdout.strip().rstrip("/") or "/"
+        folder = done.stdout.strip()
+        if folder:  # empty: the person pressed Cancel (Windows, Linux)
+            st.session_state["large_folder"] = folder.rstrip("/") if len(folder) > 3 else folder  # keep "/" and "C:/" whole
     elif "-128" not in done.stderr:  # -128: the person pressed Cancel
         st.error("The folder window could not be opened. Paste the folder path instead.")
 
