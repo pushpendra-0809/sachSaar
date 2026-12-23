@@ -86,7 +86,7 @@ Exact version pins, environment variables, and LLM provider configuration are no
    ```
 3. Once `app.py` and the modules are integrated, run the Streamlit app with:
    ```bash
-   streamlit run app.py
+   streamlit run app.py --server.address localhost
    ```
 
 > `app.py` is currently a placeholder with no application logic yet.
@@ -146,7 +146,7 @@ Python 3.11 or newer.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-streamlit run app.py                                         # dashboard, cases, evidence, investigation, review, reports
+streamlit run app.py --server.address localhost              # dashboard, cases, evidence, investigation, review, reports
 python -m modules.flags.run data/synthetic_cases/case_a --out data/processed/case_a   # timeline.json + flags.json
 python -m modules.flags.evaluate                             # correct, false alarms, missed
 python -m modules.timeline.validate_events events.json       # check an events.json before running it
@@ -171,7 +171,8 @@ The same team wrote those cases, their answer keys and the rules, so this is not
 `SACHSAAR_DEMO=1 streamlit run app.py` runs the public version: the four synthetic cases load by themselves, every
 page says "Demo with synthetic data", and uploads, new cases, deleting, status changes, live speech recognition and
 the language model are off. It switches on by itself on Streamlit Community Cloud. Live cases run only on the
-investigator's own computer, without `SACHSAAR_DEMO`. Measured locally in demo mode: peak memory 191 MB.
+investigator's own computer, without `SACHSAAR_DEMO`, started with `--server.address localhost` so no other
+computer can reach them (the sidebar shows "! Open to the network" otherwise). Measured locally in demo mode: peak memory 191 MB.
 
 To publish it on Streamlit Community Cloud (in the browser, by someone with access to this repository):
 1. Sign in at https://share.streamlit.io with GitHub and choose "Create app" → "Deploy a public app from GitHub".
