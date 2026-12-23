@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -327,7 +328,7 @@ def render() -> None:
             edited_orig = st.text_area(
                 "Reviewed original text (display_text)",
                 value=seg.get("display_text") or seg["raw_text"],
-                key=f"orig_txt_{ev_id}_{seg_id}",
+                key=f"orig_txt_{ev_id}_{seg_id}_{zlib.crc32(seg['raw_text'].encode())}",  # a new transcript gets new boxes, not the old words
                 height=80,
             )
             b1, b2 = st.columns(2)

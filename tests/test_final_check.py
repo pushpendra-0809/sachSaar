@@ -206,3 +206,33 @@ def test_transcription_upload_says_the_file_was_stored(empty_home):
     assert any("Stored read-only as" in s.value for s in at.success), [s.value for s in at.success]
     at.run()
     assert not any("Stored read-only as" in s.value for s in at.success)  # said once, not on every later action
+
+
+def test_review_box_shows_the_new_text_after_transcribing_again(empty_home, monkeypatch):
+    """The box kept the words of the run before, so 'Save reviewed text' stored words that belong to other speech."""
+    from ui.screens import transcription_page as page
+
+    def transcript(text: str) -> dict:
+        return {"evidence_id": "EV-X", "audio_file": "a.wav", "audio_sha256": "0" * 64, "language_detected": "hi", "language_probability": 1.0,
+                "duration_seconds": 4.0, "model": "m", "device": "cpu", "compute_type": "int8", "beam_size": 1, "processing_time_seconds": 1.0,
+                "segments": [{"segment_id": "SEG_001", "start": 0.0, "end": 2.0, "raw_text": text, "display_text": None, "language": None,
+                              "avg_logprob": None, "no_speech_prob": None, "review_status": "pending"}]}
+    texts = iter(["पहला", "दूसरा"])
+    monkeypatch.setattr(page, "transcribe_audio", lambda *a, **k: transcript(next(texts)))
+    at = _open("Transcription")
+    for text in ("पहला", "दूसरा"):
+        at.button(key="ml_run_transcribe").click().run()
+        assert not at.exception
+        box, = [t for t in at.text_area if t.label.startswith("Reviewed original")]
+        assert box.value == text
+
+
+def test_indicconformer_listens_in_short_parts():
+    """It loses words in long parts: on one synthetic Hindi clip 29% of words were wrong at 20 s and 4% at 7 s."""
+    import numpy as np
+
+    from modules.transcription.indic_conformer import SAMPLE_RATE, split_windows
+
+    parts = split_windows(np.random.default_rng(1).normal(0, .1, SAMPLE_RATE * 40).astype(np.float32))
+    assert parts[0][0] == 0 and parts[-1][1] == SAMPLE_RATE * 40 and all(a[1] == b[0] for a, b in zip(parts, parts[1:]))  # nothing is left out
+    assert max(e - s for s, e in parts) <= 7 * SAMPLE_RATE
