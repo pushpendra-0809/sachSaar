@@ -36,6 +36,25 @@ def test_settings_opens_on_an_empty_database(empty_home):
     assert any(b.label == "Load demo cases" for b in _open("Settings").button)
 
 
+def test_large_case_folder_can_be_chosen_instead_of_typed(empty_home, monkeypatch):
+    from types import SimpleNamespace as Done
+
+    from ui.screens import large_case
+
+    answers = [Done(returncode=0, stdout="/Users/x/My evidence/\n", stderr=""),
+               Done(returncode=1, stdout="", stderr="execution error: User canceled. (-128)"),
+               Done(returncode=1, stdout="", stderr="execution error: no window server")]
+    monkeypatch.setattr(large_case, "_can_browse", lambda: True)
+    monkeypatch.setattr(large_case.subprocess, "run", lambda *a, **k: answers.pop(0))
+    at = _open("Large case")
+    at.button(key="large_browse").click().run()
+    assert at.text_input(key="large_folder").value == "/Users/x/My evidence" and not at.error
+    at.button(key="large_browse").click().run()  # Cancel keeps the earlier choice, without an error
+    assert at.text_input(key="large_folder").value == "/Users/x/My evidence" and not at.error
+    at.button(key="large_browse").click().run()
+    assert not at.exception and "Paste the folder path" in at.error[0].value
+
+
 def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monkeypatch):
     """Case B's UPI ID comes from a transcript, which may be wrong; the list must not show it as a written record."""
     from ui.config import reset_settings_cache

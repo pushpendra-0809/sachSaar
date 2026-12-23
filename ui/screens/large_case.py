@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 
 import streamlit as st
@@ -18,7 +20,7 @@ from modules.ingestion.source_view import open_source
 from modules.timeline.time_normalizer import IST, ist_label
 from ui.demo import is_demo
 from ui.review import audit
-from ui.screens.components import badge, empty, esc, info, page_header, show, strip, table
+from ui.screens.components import access_label, badge, empty, esc, info, page_header, show, strip, table
 from ui.screens.state import reviewer
 
 PER_PAGE = 50
@@ -74,12 +76,35 @@ def _imported(case_id: str) -> float:
         return 0.0
 
 
+PICK_FOLDER = ["osascript", "-e", "activate", "-e", 'POSIX path of (choose folder with prompt "Choose the evidence folder")']
+
+
+def _can_browse() -> bool:
+    """The window opens on the computer that runs SachSaar, so only offer it to someone sitting at that computer."""
+    return sys.platform == "darwin" and access_label(st.get_option("server.address") or "", st.context.headers.get("Host") or "")[1] == "on"
+
+
+def _browse() -> None:
+    try:
+        done = subprocess.run(PICK_FOLDER, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as err:
+        st.error(f"The folder window did not work ({err.__class__.__name__}). Paste the folder path below instead.")
+        return
+    if done.returncode == 0:
+        st.session_state["large_folder"] = done.stdout.strip().rstrip("/") or "/"
+    elif "-128" not in done.stderr:  # -128: the person pressed Cancel
+        st.error("The folder window could not be opened. Paste the folder path below instead.")
+
+
 def _new(cases: list[str]) -> None:
     info("Nothing is uploaded. The files stay on this computer and each original is kept read-only. Synthetic evidence only.")
+    if _can_browse() and st.button("Browse for a folder…", key="large_browse", help="Opens a folder window on this computer and fills in the path below."):
+        with st.spinner("Choose a folder in the window that opened…"):
+            _browse()
     with st.form("large_new_form"):
         c1, c2 = st.columns([1, 3])
         case_id = c1.text_input("Case ID", f"LARGE_{len(cases) + 1:02d}")
-        folder = c2.text_input("Folder path", placeholder="/Users/you/Cases/evidence")
+        folder = c2.text_input("Folder path", placeholder="/Users/you/Cases/evidence", key="large_folder")
         model = st.selectbox("Speech model", ["large-v3-turbo", "small"], help="Both run on this computer. large-v3-turbo made far fewer mistakes in Hindi ; small needs half the memory.")
         synthetic = st.checkbox("This folder holds synthetic evidence only")
         go = st.form_submit_button("Import and process", type="primary")
