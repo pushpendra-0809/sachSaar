@@ -45,16 +45,16 @@ INTEGRITY = {"verified": "✓ Verified", "failed": "✕ Verification failed", "u
 AUTO_CHECK_BYTES = 25 * 1024 * 1024
 CHECK_EVERY_S = 60
 
-# Mirrors the tokens in theme.css and .streamlit/config.toml, for places CSS cannot reach (Plotly, the SVG mark, the tab icon).
-PALETTE = {"bg": "#07090d", "surface": "#10141b", "raised": "#1e2330", "line": "#2a303b", "line_soft": "#1c212b",
-           "ink": "#eef1f6", "ink_2": "#b9c0cc", "ink_3": "#8b94a3", "accent": "#5d9dff", "deep": "#2f6fe0", "marker": "#ffffff"}
+# Mirrors the tokens in theme.css (Gotham-inspired dark slate sidebar + light workspace).
+PALETTE = {"bg": "#F5F6F7", "surface": "#FFFFFF", "raised": "#EEF2F5", "line": "#D5DDE3", "line_soft": "#E3E8EC",
+           "ink": "#1A232B", "ink_2": "#4A5A67", "ink_3": "#6C7D8B", "accent": "#4C718D", "deep": "#263440", "marker": "#FFFFFF"}
 
 # The mark is "not equal": two records that should say the same thing and do not.
-_MARK = ("<svg xmlns='http://www.w3.org/2000/svg' width='38' height='38' viewBox='0 0 38 38'>"
-         "<rect width='38' height='38' rx='9' fill='#0071ec'/>"
+_MARK = ("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 38 38'>"
+         "<rect width='38' height='38' rx='4' fill='#4C718D'/>"
          "<path d='M9 15h20M9 23h20M24 8 14 30' stroke='#fff' stroke-width='3' stroke-linecap='round'/></svg>")
 # As an image: st.html removes inline SVG.
-LOGO = f"<img alt='' width='38' height='38' src='data:image/svg+xml;base64,{base64.b64encode(_MARK.encode()).decode()}'>"
+LOGO = f"<img alt='' width='32' height='32' src='data:image/svg+xml;base64,{base64.b64encode(_MARK.encode()).decode()}'>"
 
 
 def tab_icon() -> Image.Image:
