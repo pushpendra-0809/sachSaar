@@ -58,9 +58,10 @@ def render() -> None:
     info("A large case is shown on this page only. For a few files, use Cases, then Create a new case: Triage, Investigation, "
          "Source viewer, Review center and Reports then show it.")
     _progress(case_id)
-    tabs = st.tabs(["Timeline", "Undated", "Findings", "Files", "Sound without text"])
     store = CaseStore(case_id)
     try:
+        _not_read(store)
+        tabs = st.tabs(["Timeline", "Undated", "Findings", "Files", "Sound without text"])
         for tab, part in zip(tabs, (_timeline, _undated, _findings, _files, _skipped)):
             with tab:
                 part(store)
@@ -213,12 +214,28 @@ def _source(store: CaseStore, e) -> None:
         st.image(str(s["picture"]) if not hasattr(s["picture"], "size") else s["picture"], width=480)
 
 
+def _not_read(store: CaseStore) -> None:
+    """Say it above the tabs: a file that adds nothing must not look like a case with nothing in it."""
+    files = store.files("state IN ('unsupported','failed')")
+    if not files:
+        return
+    names = ", ".join(f"`{f['name']}`" for f in files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")
+    text = f"{len(files)} file{'s' if len(files) > 1 else ''} could not be read, so nothing from {'them' if len(files) > 1 else 'it'} is in this case: {names}. The Files tab gives the reason."
+    if any(f["state"] == "unsupported" and f["size"] and f["name"].lower().endswith(".csv") for f in files):
+        text += (" A CSV file needs one of these first rows: `datetime, sender, body` (messages), "
+                 "`datetime, direction, number, duration_s` (calls) or `file_name, created, modified` (file details).")
+    st.warning(text)
+
+
 def _timeline(store: CaseStore) -> None:
     c1, c2, c3 = st.columns([1, 1, 2])
     kinds = c1.multiselect("Kinds", list(KINDS), format_func=KINDS.get, key="lt_kinds")
     first = store.db.execute("SELECT MIN(ts), MAX(ts) FROM events WHERE ts IS NOT NULL").fetchone()
     if first[0] is None:
-        empty("No dated events yet", "Chats and tables appear first, usually within seconds.")
+        if store.files("state IN ('waiting','working')"):
+            empty("No dated events yet", "Chats and tables appear first, usually within seconds.")
+        else:
+            empty("No dated events in this case", "No record with a readable date and time was found. Look under Undated and Files.")
         return
     lo, hi = (datetime.fromtimestamp(t, timezone.utc).astimezone(IST).date() for t in first)
     day = c2.date_input("Only this day", None, min_value=lo, max_value=hi, key="lt_day")
