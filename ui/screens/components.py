@@ -49,20 +49,18 @@ CHECK_EVERY_S = 60
 PALETTE = {"bg": "#F5F6F7", "surface": "#FFFFFF", "raised": "#EEF2F5", "line": "#D5DDE3", "line_soft": "#E3E8EC",
            "ink": "#1A232B", "ink_2": "#4A5A67", "ink_3": "#6C7D8B", "accent": "#4C718D", "deep": "#263440", "marker": "#FFFFFF"}
 
-# The mark is "not equal": two records that should say the same thing and do not.
-_MARK = ("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 38 38'>"
-         "<rect width='38' height='38' rx='4' fill='#4C718D'/>"
-         "<path d='M9 15h20M9 23h20M24 8 14 30' stroke='#fff' stroke-width='3' stroke-linecap='round'/></svg>")
-# As an image: st.html removes inline SVG.
-LOGO = f"<img alt='' width='32' height='32' src='data:image/svg+xml;base64,{base64.b64encode(_MARK.encode()).decode()}'>"
+LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "sachsaar_logo.jpg"
+# As an inline data URI: st.html serves it reliably without external/static path issues.
+LOGO = (
+    "<img alt='SachSaar' width='32' height='32' "
+    "style='object-fit:contain;display:block;' "
+    f"src='data:image/jpeg;base64,{base64.b64encode(LOGO_PATH.read_bytes()).decode()}'>"
+)
 
 
 def tab_icon() -> Image.Image:
-    icon = Image.new("RGB", (152, 152), PALETTE["deep"])
-    draw = ImageDraw.Draw(icon)
-    for line in ((34, 60, 118, 60), (34, 92, 118, 92), (96, 28, 56, 124)):
-        draw.line(line, fill="#ffffff", width=13)
-    return icon.resize((64, 64), Image.LANCZOS)
+    with Image.open(LOGO_PATH) as img:
+        return img.convert("RGB").resize((64, 64), Image.LANCZOS)
 
 
 def load_css() -> None:
