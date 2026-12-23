@@ -101,7 +101,7 @@ def _disagreements(found: list) -> None:
                 with st.container(key=f"mrow_{flag.flag_key}"):
                     text, act = st.columns([10, 2], vertical_alignment="center")
                     text.html(f"<div class='ss-mrow'><span class='kind'><b>{esc(finding_name(flag))}</b><small>{esc(case.case_id)} · "
-                              f"{esc(flag.confidence.band)} confidence</small></span><span class='vals'>{esc(face.stated)}<i>≠</i>{esc(face.found)}</span>"
+                              f"{esc(flag.confidence.band)} confidence</small></span><span class='vals'>{'Heard on the call: ' if face.heard else ''}{esc(face.stated)}<i>≠</i>{esc(face.found)}</span>"
                               f"<span class='id'>{esc(face.gap)}</span></div>")
                     if act.button("Review", key=f"dash_{flag.flag_key}", width="stretch", help=f"Open {flag.flag_id} in {case.case_id}"):
                         _open(case, flag)
