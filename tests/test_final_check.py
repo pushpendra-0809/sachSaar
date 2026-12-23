@@ -93,3 +93,15 @@ def test_opened_timeline_record_keeps_its_line_breaks():
     """A multi-line message or e-mail is evidence: show it as it was written."""
     css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
     assert ".ss-tl .rec { white-space: pre-wrap; }" in css
+
+
+def test_transcription_upload_says_the_file_was_stored(empty_home):
+    """The page refreshes after an upload to list the new file; the confirmation must survive that refresh."""
+    wav = (ROOT / "data" / "synthetic_cases" / "case_b" / "SYNTHETIC_caseB_call2.wav").read_bytes()
+    at = _open("Transcription")
+    at.file_uploader(key="ml_audio_upload").upload("new_call.wav", wav, "audio/wav").run()
+    at.button(key="ml_ingest_btn").click().run()
+    assert not at.exception
+    assert any("Stored read-only as" in s.value for s in at.success), [s.value for s in at.success]
+    at.run()
+    assert not any("Stored read-only as" in s.value for s in at.success)  # said once, not on every later action

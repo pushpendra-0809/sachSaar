@@ -188,12 +188,14 @@ def render() -> None:
                         allowed_extensions=TRANSCRIPTION_AUDIO_EXTENSIONS,
                         repo_root=home,
                     )
-                st.success(f"Stored read-only as {meta.evidence_id} (SHA-256: {meta.sha256[:16]}…)")
-                st.rerun()
+                st.session_state["ml_ingested"] = f"Stored read-only as {meta.evidence_id} (SHA-256: {meta.sha256[:16]}…)"
+                st.rerun()  # so the new file is in the list below
             except DuplicateEvidenceError as err:
                 st.warning(str(err))
             except Exception as err:
                 st.error(f"Audio ingestion failed: {err}")
+        if stored := st.session_state.pop("ml_ingested", None):
+            st.success(stored)
 
     candidates = _list_available_audio()
     if not candidates:
