@@ -46,3 +46,22 @@ def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monk
     demo_service.load_case(next(f for f in demo_service.bundled_cases() if f.name == "case_b"), "pytest", case_id="FC_B")
     row = next(h.proto.body for h in _open("Dashboard").get("html") if "ss-mrow" in h.proto.body and "OKI SISI" in h.proto.body)
     assert "Heard on the call" in row
+
+
+def test_unreadable_recording_does_not_blame_a_setting_that_is_on(empty_home, monkeypatch):
+    from ui.config import reset_settings_cache
+    from ui.services import case_service, processing_service
+    from ui.transcription import engine
+
+    def cannot_decode(*args):
+        raise ValueError("Invalid data found when processing input")
+
+    monkeypatch.setenv("SACHSAAR_ASR_LIVE", "true")
+    reset_settings_cache()
+    monkeypatch.setattr(engine, "transcribe_live", cannot_decode)
+    cid = case_service.create_case("Broken audio", "", "pytest", synthetic=True).case_id
+    assert case_service.upload(cid, "broken.wav", b"RIFF\x00\x10\x00\x00WAVE" + b"\x07" * 500, "pytest").ok
+    result = processing_service.process_case(cid, "pytest")
+    message = result.failures[0]["error"]
+    assert "off" not in message and "run log" in message
+    assert any("Invalid data found" in line for line in result.log)

@@ -77,7 +77,9 @@ def process_case(case_id: str, actor: str, extractor: str = "regex") -> RunResul
                 transcript = get_transcript(path, ev.sha256, ev.original_filename, settings, log)
                 if transcript is None:
                     failures.append({"evidence_id": ev.evidence_id, "file": ev.original_filename,
-                                     "error": "not transcribed: no cached ASR and live ASR is off or unavailable"})
+                                     "error": "not transcribed: live speech recognition failed on this file (reason in the run log)"
+                                     if settings.asr_live else
+                                     "not transcribed: no saved transcript, and live speech recognition is off"})
                     continue
                 transcripts.append(transcript)
                 new = transcript_to_events(ctx, transcript)
