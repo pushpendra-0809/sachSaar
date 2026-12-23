@@ -15,7 +15,7 @@ from ui.demo import BANNER, is_demo
 from ui.config import get_settings  # noqa: E402
 from ui.db import repo  # noqa: E402
 from ui.db.session import check_database, database_location  # noqa: E402
-from ui.screens import cases, dashboard, evidence, large_case, reports, review_center, settings_page, source_page, triage, workspace  # noqa: E402
+from ui.screens import cases, dashboard, evidence, large_case, reports, review_center, settings_page, source_page, transcription_page, triage, workspace  # noqa: E402
 from ui.screens.components import access_label, LOGO, PROCESSING, esc, load_css, page_header, show, tab_icon  # noqa: E402
 from ui.screens.state import choice, current_case_id, is_sample, reviewer, set_case, visible_cases  # noqa: E402
 
@@ -24,6 +24,7 @@ PAGES = {
     "Cases": cases.render,
     "Evidence": evidence.render,
     "Large case": large_case.render,
+    "Transcription": transcription_page.render,
     "Triage": triage.render,
     "Investigation": workspace.render,
     "Source viewer": source_page.render,
@@ -78,6 +79,40 @@ def _demo_cases() -> None:
                 demo_service.load_case(folder, "Demo")
 
 
+def _sidebar_case_counts(case_id: str | None) -> tuple[int, int, int]:
+    if not case_id:
+        return 0, 0, 0
+    ev_files = len(repo.list_evidence(case_id, role="evidence"))
+    events = len(repo.load_events(case_id))
+    flags = len(repo.load_flags(case_id))
+    return ev_files, events, flags
+
+
+def _top_toolbar(page: str, case_id: str | None, counts: tuple[int, int, int]) -> None:
+    case_txt = "No case selected"
+    if case_id:
+        c = repo.get_case(case_id)
+        case_txt = f"{c.case_id} — {c.title}"
+    ev_n, e_n, f_n = counts
+    show(
+        "<div class='ss-toolbar'>"
+        "<div class='ss-toolbar-left'>"
+        f"<span class='tb-logo'>{LOGO}</span>"
+        "<span class='tb-brand'>SachSaar</span>"
+        "<span class='tb-sep'>|</span>"
+        f"<span class='tb-page'>{esc(page)}</span>"
+        "<span class='tb-sep'>|</span>"
+        f"<span class='tb-case'>{esc(case_txt)}</span>"
+        "</div>"
+        "<div class='ss-toolbar-right'>"
+        f"<span class='tb-stat'>FILES {ev_n}</span>"
+        f"<span class='tb-stat'>EVENTS {e_n}</span>"
+        f"<span class='tb-stat'>FLAGS {f_n}</span>"
+        "</div>"
+        "</div>"
+    )
+
+
 def main() -> None:
     # A local image: Streamlit fetches emoji and material icons for the tab from the internet.
     st.set_page_config(page_title="SachSaar", page_icon=tab_icon(), layout="wide")
@@ -85,7 +120,7 @@ def main() -> None:
     demo = is_demo()
     with st.sidebar:
         show(f"<div class='ss-brand'>{LOGO}<div><div class='n'>SachSaar</div>"
-             "<div class='t'>Finds records that don’t match</div></div></div>")
+             "<div class='t'>Forensic Evidence Workspace</div></div></div>")
     try:
         check_database()
     except (SQLAlchemyError, OSError) as err:
@@ -114,10 +149,22 @@ def main() -> None:
         stored = [is_sample(c.case_id) for c in repo.list_cases(include_archived=False)]
         if not demo and any(stored) and not all(stored):
             st.toggle("Show demo cases", key="show_samples", on_change=_samples_toggled)
+        cur = current_case_id()
+        counts = _sidebar_case_counts(cur)
+        if cur:
+            show(
+                "<div class='ss-side-counts'>"
+                "<div class='sc-title'>Case Datasets</div>"
+                f"<div class='sc-row'><span>Evidence files</span><b>{counts[0]}</b></div>"
+                f"<div class='sc-row'><span>Events</span><b>{counts[1]}</b></div>"
+                f"<div class='sc-row'><span>Flags</span><b>{counts[2]}</b></div>"
+                "</div>"
+            )
         if "_goto" in st.session_state:
             st.session_state["nav"] = st.session_state.pop("_goto")
         page = st.radio("Go to", list(PAGES), key="nav", label_visibility="collapsed", width="stretch")
         _system_status()
+    _top_toolbar(page, current_case_id(), counts)
     if demo:
         st.info(BANNER)
     PAGES[page]()

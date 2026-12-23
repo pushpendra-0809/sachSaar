@@ -17,13 +17,13 @@ from ui.screens.state import choice, remember, require_case, reviewer
 from ui.screens.timeline_view import day_groups, timeline_markup
 
 # Validated for colour-vision deficiency on the dark chart surface (dataviz dark slots). Each kind also has its own marker shape and lane.
-KIND_COLORS = {"chat": "#1f6fc4", "sms": "#c8501e", "email": "#0f8a6a", "audio": "#a87400",
-               "call_log": "#c2407a", "file_meta": "#4b5f12"}
+KIND_COLORS = {"chat": "#4C718D", "sms": "#946020", "email": "#367451", "audio": "#7A5A1A",
+               "call_log": "#A33D3D", "file_meta": "#4A5A67"}
 KIND_SYMBOLS = {"chat": "circle", "sms": "square", "email": "diamond", "audio": "triangle-up",
                 "call_log": "pentagon", "file_meta": "hexagon"}
-CHART = dict(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-             font=dict(family="-apple-system, Segoe UI, sans-serif", color="#6e6e73", size=12),
-             hoverlabel=dict(bgcolor="#ffffff", bordercolor="#c6c6c8", font=dict(color="#000000", size=13)))
+CHART = dict(paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
+             font=dict(family="IBM Plex Sans, Segoe UI, sans-serif", color="#4A5A67", size=11),
+             hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#D5DDE3", font=dict(color="#1A232B", size=12)))
 
 
 def render() -> None:
@@ -50,6 +50,23 @@ def render() -> None:
         _timeline_tab(case.case_id, events, flags)
     with tab_untimed:
         _review_list(case.case_id, events)
+    timed = [e for e in events if e.time_utc]
+    if timed:
+        active_key = st.session_state.get("flag_key")
+        active_flag = next((f for f in flags if f.flag_key == active_key), None)
+        label = (
+            f"Chronological Timeline — highlighting {active_flag.flag_id}"
+            if active_flag is not None
+            else "Chronological Timeline"
+        )
+        st.subheader(label)
+        with st.container(border=True, key="bottom_timeline"):
+            st.plotly_chart(
+                timeline_figure(timed, flags, active_flag),
+                width="stretch",
+                key=f"tl_bottom_{case.case_id}",
+                config={"displayModeBar": False},
+            )
     info(details)
 
 
@@ -199,7 +216,7 @@ def timeline_figure(shown: list[Event], flags: list[Flag], traced: Flag | None) 
             xs += [_ist(e) for e in pts] + [None]
             ys += [e.source.file for e in pts] + [None]
     fig.add_trace(go_.Scatter(x=xs, y=ys, mode="lines", name="Records one finding connects", hoverinfo="skip",
-                              line=dict(color="#d93a30", width=2 if traced else 1.2, dash="dot"), connectgaps=False))
+                              line=dict(color="#A33D3D", width=2.2 if traced else 1.4, dash="dot"), connectgaps=False))
     for kind in KIND_NAMES:
         pts = [e for e in shown if e.source_kind == kind]
         if not pts:
@@ -207,25 +224,53 @@ def timeline_figure(shown: list[Event], flags: list[Flag], traced: Flag | None) 
         linked = [e.event_id in (focus if focus is not None else in_flag) for e in pts]
         fig.add_trace(go_.Scatter(
             x=[_ist(e) for e in pts], y=[e.source.file for e in pts], mode="markers", name=KIND_NAMES[kind],
-            marker=dict(size=[14 if k else 9 for k in linked], color=KIND_COLORS[kind],
+            marker=dict(size=[12 if k else 7 for k in linked], color=KIND_COLORS[kind],
                         symbol=[KIND_SYMBOLS[kind] + ("-open" if e.needs_review else "") for e in pts],
-                        opacity=[1 if k else (.3 if focus else .75) for k in linked],
-                        line=dict(width=[2 if e.needs_review else 1.5 for e in pts],
-                                  color=[KIND_COLORS[kind] if e.needs_review else PALETTE["surface"] for e in pts])),
-            selected=dict(marker=dict(size=17, opacity=1)), unselected=dict(marker=dict(opacity=.6)),
+                        opacity=[1 if k else (.28 if focus else .78) for k in linked],
+                        line=dict(width=[2 if e.needs_review else 1.2 for e in pts],
+                                  color=[KIND_COLORS[kind] if e.needs_review else "#FFFFFF" for e in pts])),
+            selected=dict(marker=dict(size=15, opacity=1)), unselected=dict(marker=dict(opacity=.55)),
             customdata=[e.event_id for e in pts],
             hovertext=[f"<b>{ist_label(e.time_ist)}</b><br>{EVENT_NAMES.get(e.type, e.type)}, {esc(e.sender)}<br>"
                        f"{esc(e.text[:90])}" + (f"<br>In {', '.join(in_flag[e.event_id])}" if e.event_id in in_flag else "")
                        + ("<br>Needs review" if e.needs_review else "") for e in pts], hoverinfo="text"))
     order = list(KIND_NAMES)
     lanes = sorted({(order.index(e.source_kind), e.source.file) for e in shown}, reverse=True)
-    fig.update_layout(height=160 + 46 * len(lanes), margin=dict(l=10, r=16, t=64, b=10), clickmode="event+select",
-                      legend=dict(orientation="h", yref="container", y=1, yanchor="top", x=0), **CHART)
+    # Subtle alternating forensic lane bands for instant horizontal scanning
+    shapes = [
+        dict(type="rect", xref="paper", yref="y", x0=0, x1=1, y0=i - 0.45, y1=i + 0.45,
+             fillcolor="#EEF2F5", opacity=0.45, line=dict(width=0), layer="below")
+        for i in range(len(lanes)) if i % 2 == 0
+    ]
+    fig.update_layout(
+        height=130 + 38 * len(lanes),
+        margin=dict(l=12, r=16, t=46, b=28),
+        clickmode="event+select",
+        shapes=shapes,
+        legend=dict(
+            orientation="h", yref="container", y=0.98, yanchor="top", x=0,
+            font=dict(size=11, color="#1A232B"),
+            bgcolor="rgba(255,255,255,0.9)",
+        ),
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(family="IBM Plex Sans, Segoe UI, sans-serif", color="#1A232B", size=11),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#4C718D", font=dict(color="#1A232B", size=12)),
+    )
     days = (max(map(_ist, shown)) - min(map(_ist, shown))).days
-    fig.update_xaxes(title=None, gridcolor="rgba(128,128,128,0.22)", zeroline=False, showline=False,
-                     tickformat="%d %b %Y" if days > 7 else "%H:%M\n%d %b")
-    fig.update_yaxes(title=None, gridcolor="rgba(128,128,128,0.22)", categoryorder="array", categoryarray=[f for _, f in lanes],
-                     tickvals=[f for _, f in lanes], ticktext=[lane_name(f) for _, f in lanes])
+    fig.update_xaxes(
+        title=None, showgrid=True, gridcolor="#DCE3E8", gridwidth=1,
+        zeroline=False, showline=True, linecolor="#B9C6D0", ticks="outside", ticklen=4,
+        tickfont=dict(family="IBM Plex Mono, Cascadia Mono, Consolas, monospace", size=10, color="#344553"),
+        tickformat="%d %b %Y" if days > 7 else "%H:%M\n%d %b",
+    )
+    fig.update_yaxes(
+        title=None, showgrid=True, gridcolor="#E5EBEF", gridwidth=1,
+        showline=True, linecolor="#B9C6D0",
+        tickfont=dict(family="IBM Plex Mono, Cascadia Mono, Consolas, monospace", size=10, color="#1A232B"),
+        categoryorder="array", categoryarray=[f for _, f in lanes],
+        tickvals=[f for _, f in lanes], ticktext=[lane_name(f) for _, f in lanes],
+    )
     return fig
 
 

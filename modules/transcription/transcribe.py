@@ -23,6 +23,10 @@ if str(REPO_ROOT) not in sys.path:
 
 from modules.ingestion.hashing import verify_sha256
 from modules.ingestion.metadata import DEFAULT_METADATA_DIR, load_evidence_metadata
+from modules.transcription.languages import (
+    WHISPER_TRANSCRIPTION_LANGUAGES,
+    validate_transcription_language,
+)
 
 MODEL_SIZE = "small"
 DEFAULT_LANGUAGE = "hi"
@@ -430,6 +434,8 @@ def transcribe_audio(
     if not isinstance(vad_filter, bool):
         raise TypeError("vad_filter must be a boolean.")
 
+    normalized_language = validate_transcription_language(language)
+
     root_path = Path(repo_root).resolve()
     resolved_metadata_dir = (
         Path(metadata_dir)
@@ -493,7 +499,7 @@ def transcribe_audio(
             evidence_id=metadata.evidence_id,
             verified_hash=verified_hash,
             model_size=model_size,
-            language=language,
+            language=normalized_language,
             vad_filter=vad_filter,
             chunk_duration_seconds=chunk_duration_seconds,
             checkpoint_path=resolved_checkpoint,
@@ -503,7 +509,7 @@ def transcribe_audio(
     else:
         segments, info = model.transcribe(
             str(audio_path),
-            language=language,
+            language=normalized_language,
             task="transcribe",
             beam_size=5,
             vad_filter=vad_filter,
@@ -558,7 +564,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--language",
         default=DEFAULT_LANGUAGE,
-        help="Language code such as 'hi' or 'auto' for auto-detection (default: hi).",
+        help=(
+            "ISO 639-1 language code or 'auto' for automatic detection "
+            f"(default: {DEFAULT_LANGUAGE}; supported Indian/English: "
+            f"{', '.join(WHISPER_TRANSCRIPTION_LANGUAGES)})."
+        ),
     )
     parser.add_argument(
         "--vad-filter",
