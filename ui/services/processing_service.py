@@ -95,7 +95,7 @@ def process_case(case_id: str, actor: str, extractor: str = "regex") -> RunResul
 
     seconds["verify, parse and read transcripts"] = time.perf_counter() - t0
     effective_extractor = extractor
-    if extractor == "llm" and not case.synthetic and not (settings.llm_is_local and settings.llm_on_device):
+    if extractor in {"llm", "unified"} and not case.synthetic and not (settings.llm_is_local and settings.llm_on_device):
         log.append("External LLM blocked for non-synthetic case; fell back to the regex extractor")
         effective_extractor = "regex"
     try:
