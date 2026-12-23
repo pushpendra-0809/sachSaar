@@ -122,6 +122,21 @@ def test_large_case_says_which_files_it_could_not_read(empty_home, monkeypatch, 
     assert "within seconds" not in page and "No dated events in this case" in page
 
 
+def test_large_case_lists_refresh_after_a_quick_import(empty_home, monkeypatch, tmp_path):
+    """A small folder can finish before the page ever sees it running. The lists must still be drawn again at the end."""
+    from modules.ingestion import large_case as engine
+
+    monkeypatch.setenv("SACHSAAR_LARGE_HOME", str(tmp_path / "large"))
+    (tmp_path / "in").mkdir()
+    engine.create("X", tmp_path / "in").close()
+    real = engine.status
+    monkeypatch.setattr(engine, "status", lambda c: {**real(c), "state": "starting", "running": False})
+    at = _open("Large case")
+    assert at.session_state["was_X"]  # so the end of the import redraws the whole page
+    page = " ".join(str(m.value) for m in at.markdown) + " ".join(str(h.proto.body) for h in at.get("html"))
+    assert "No dated events yet" in page and "No dated events in this case" not in page
+
+
 def test_dashboard_list_marks_words_heard_by_speech_recognition(empty_home, monkeypatch):
     """Case B's UPI ID comes from a transcript, which may be wrong; the list must not show it as a written record."""
     from ui.config import reset_settings_cache

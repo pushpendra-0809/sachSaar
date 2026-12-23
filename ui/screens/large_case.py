@@ -167,10 +167,11 @@ def _progress(case_id: str) -> None:
                 st.rerun()
             if st.button("Refresh the lists below", key=f"refresh_{case_id}"):
                 st.rerun()
-        if st.session_state.get(f"was_{case_id}") and not s["running"]:
+        busy = s["running"] or s["state"] == "starting"  # a small folder can finish without ever being seen running
+        if st.session_state.get(f"was_{case_id}") and not busy:
             st.session_state[f"was_{case_id}"] = False
             st.rerun()
-        st.session_state[f"was_{case_id}"] = s["running"]
+        st.session_state[f"was_{case_id}"] = busy
     live()
 
 
@@ -232,7 +233,7 @@ def _timeline(store: CaseStore) -> None:
     kinds = c1.multiselect("Kinds", list(KINDS), format_func=KINDS.get, key="lt_kinds")
     first = store.db.execute("SELECT MIN(ts), MAX(ts) FROM events WHERE ts IS NOT NULL").fetchone()
     if first[0] is None:
-        if store.files("state IN ('waiting','working')"):
+        if lc.status(store.case_id)["state"] != "finished":
             empty("No dated events yet", "Chats and tables appear first, usually within seconds.")
         else:
             empty("No dated events in this case", "No record with a readable date and time was found. Look under Undated and Files.")
