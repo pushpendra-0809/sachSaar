@@ -93,3 +93,22 @@ def test_opened_timeline_record_keeps_its_line_breaks():
     """A multi-line message or e-mail is evidence: show it as it was written."""
     css = (ROOT / "ui" / "screens" / "theme.css").read_text(encoding="utf-8")
     assert ".ss-tl .rec { white-space: pre-wrap; }" in css
+
+
+def test_large_case_folder_can_be_chosen_instead_of_typed(empty_home, monkeypatch):
+    from types import SimpleNamespace as Done
+
+    from ui.screens import large_case
+
+    answers = [Done(returncode=0, stdout="/Users/x/My evidence/\n", stderr=""),
+               Done(returncode=1, stdout="", stderr="execution error: User canceled. (-128)"),
+               Done(returncode=1, stdout="", stderr="execution error: no window server")]
+    monkeypatch.setattr(large_case, "_can_browse", lambda: True)
+    monkeypatch.setattr(large_case.subprocess, "run", lambda *a, **k: answers.pop(0))
+    at = _open("Large case")
+    at.button(key="large_browse").click().run()
+    assert at.text_input(key="large_folder").value == "/Users/x/My evidence" and not at.error
+    at.button(key="large_browse").click().run()  # Cancel keeps the earlier choice, without an error
+    assert at.text_input(key="large_folder").value == "/Users/x/My evidence" and not at.error
+    at.button(key="large_browse").click().run()
+    assert not at.exception and "Paste the folder path" in at.error[0].value
